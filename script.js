@@ -5,21 +5,171 @@
   const SUBJECTS = ["algebra", "geometry", "probability"];
 
   const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
+  const GLOSSARY = window.MTHX_GLOSSARY || {};
   const DIAG = window.MTHX_DIAGNOSTIC || [];
 
-  // ===== РАСШИРЕНИЕ ПРОГРАММЫ =====
-  function cloneQ(q) { return JSON.parse(JSON.stringify(q)); }
-
-  function asPractice(q) {
-    const c = cloneQ(q);
-    if (!c.hint) c.hint = c.exp ? ("Подсказка: " + c.exp) : "Вспомни правило из теории.";
-    return c;
+  // ===== ЭКРАНИРОВАНИЕ И КЛИКАБЕЛЬНЫЕ ТЕРМИНЫ =====
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
+  function renderMarkup(text) {
+    if (text === null || text === undefined) return "";
+    const safe = escapeHtml(String(text));
+    return safe.replace(/\[\[(.+?)\]\]/g, function (_, term) {
+      const clean = term.trim();
+      return '<span class="term-link" data-term="' + escapeHtml(clean) + '" role="button" tabindex="0">' + escapeHtml(clean) + "</span>";
+    });
+  }
+
+  function extractTermsFromText(text) {
+    if (!text) return [];
+    const res = [];
+    const re = /\[\[(.+?)\]\]/g;
+    let m;
+    while ((m = re.exec(String(text))) !== null) {
+      const t = m[1].trim();
+      if (t && res.indexOf(t) === -1) res.push(t);
+    }
+    return res;
+  }
+
+  function collectTermsFromItems(items) {
+    const out = [];
+    function add(t) { if (t && out.indexOf(t) === -1) out.push(t); }
+
+    (items || []).forEach(function (item) {
+      if (!item) return;
+      if (typeof item === "string") {
+        extractTermsFromText(item).forEach(add);
+        return;
+      }
+      ["h", "f", "p", "text", "hint", "exp"].forEach(function (k) {
+        if (typeof item[k] === "string") extractTermsFromText(item[k]).forEach(add);
+      });
+      if (Array.isArray(item.options)) {
+        item.options.forEach(function (o) {
+          extractTermsFromText(o).forEach(add);
+        });
+      }
+    });
+
+    return out;
+  }
+
+  // ===== ВСПЛЫВАЮЩЕЕ ОКНО ТЕРМИНА =====
+  let termPopoverEl = null;
+
+  function ensureTermPopover() {
+    if (termPopoverEl) return termPopoverEl;
+    const el = document.createElement("div");
+    el.id = "termPopover";
+    el.className = "term-popover hidden";
+    el.innerHTML =
+      '<div class="term-popover-head">' +
+        '<div class="term-popover-title"></div>' +
+        '<button type="button" class="icon-btn term-popover-close" aria-label="Закрыть">✕</button>' +
+      "</div>" +
+      '<div class="term-popover-def"></div>' +
+      '<div class="term-popover-ex"></div>';
+    document.body.appendChild(el);
+    termPopoverEl = el;
+
+    el.querySelector(".term-popover-close").addEventListener("click", hideTermPopover);
+
+    document.addEventListener("click", function (e) {
+      if (!termPopoverEl || termPopoverEl.classList.contains("hidden")) return;
+      if (termPopoverEl.contains(e.target)) return;
+      if (e.target.closest && e.target.closest(".term-link")) return;
+      hideTermPopover();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") hideTermPopover();
+    });
+
+    return el;
+  }
+
+  function hideTermPopover() {
+    if (!termPopoverEl) return;
+    termPopoverEl.classList.add("hidden");
+  }
+
+  function showTermPopover(term, anchorEl) {
+    const data = GLOSSARY[term];
+    if (!data) return;
+
+    const el = ensureTermPopover();
+    el.querySelector(".term-popover-title").textContent = data.title || term;
+    el.querySelector(".term-popover-def").textContent = data.def || "";
+    el.querySelector(".term-popover-ex").textContent = data.ex || "";
+
+    el.classList.remove("hidden");
+
+    const rect = anchorEl.getBoundingClientRect();
+    const popRect = el.getBoundingClientRect();
+    const margin = 12;
+
+    let left = rect.left + window.scrollX;
+    let top = rect.bottom + window.scrollY + 8;
+
+    if (left + popRect.width > window.innerWidth - margin) {
+      left = window.innerWidth - popRect.width - margin + window.scrollX;
+    }
+    if (left < margin + window.scrollX) {
+      left = margin + window.scrollX;
+    }
+    if (rect.bottom + popRect.height + 16 > window.innerHeight) {
+      top = rect.top + window.scrollY - popRect.height - 8;
+      if (top < window.scrollY + margin) top = window.scrollY + margin;
+    }
+
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+  }
+
+  document.addEventListener("click", function (e) {
+    const link = e.target.closest && e.target.closest(".term-link");
+    if (!link) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showTermPopover(link.dataset.term, link);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const link = document.activeElement && document.activeElement.closest && document.activeElement.closest(".term-link");
+    if (!link) return;
+    e.preventDefault();
+    showTermPopover(link.dataset.term, link);
+  });
+
+  // ===== ДЕЛЕНИЕ УРОКА НА 2 ЧАСТИ =====
+  function cloneQ(q) { return JSON.parse(JSON.stringify(q)); }
+  function asPractice(q) {
+    const c = cloneQ(q);
+    if (!c.hint) c.hint = c.exp ? ("Подсказка: " + c.exp) : "Вспомни правило из теории и нажми на выделенные термины.";
+    return c;
+  }
   function asTest(q) {
     const c = cloneQ(q);
     delete c.hint;
     return c;
+  }
+
+  function ensureThree(arr, fallbackArr) {
+    const out = arr.slice();
+    let i = 0;
+    while (out.length < 3 && fallbackArr.length) {
+      out.push(fallbackArr[i % fallbackArr.length]);
+      i++;
+    }
+    return out;
   }
 
   function splitLesson(L) {
@@ -27,30 +177,33 @@
     const practice = L.practice || [];
     const test = L.test || [];
 
-    const t0 = theory[0] || { h: "ТЕОРИЯ", f: "", p: "" };
-    const t1 = theory[1] || theory[0] || t0;
-    const p0 = practice[0] || test[0];
-    const p1 = practice[1] || practice[0] || test[1];
-    const q0 = test[0] || p0;
-    const q1 = test[1] || p1;
-    const q2 = test[2] || q0;
+    const tMid = Math.ceil(theory.length / 2);
+    const pMid = Math.ceil(practice.length / 2);
+    const qMid = Math.ceil(test.length / 2);
+
+    const th1 = theory.slice(0, tMid);
+    const th2 = theory.slice(tMid);
+    const pr1 = practice.slice(0, pMid).map(asPractice);
+    const pr2 = practice.slice(pMid).map(asPractice);
+    const ts1 = ensureThree(test.slice(0, qMid).map(asTest), test.map(asTest));
+    const ts2 = ensureThree(test.slice(qMid).map(asTest), test.map(asTest).reverse());
 
     const part1 = {
       id: L.id + "-1",
       title: L.title + " · часть 1",
       tag: L.tag,
-      theory: [t0],
-      practice: [asPractice(p0), asPractice(q0)],
-      test: [asTest(q1), asTest(q2), asTest(p1)]
+      theory: th1,
+      practice: pr1,
+      test: ts1
     };
 
     const part2 = {
       id: L.id + "-2",
       title: L.title + " · часть 2",
       tag: L.tag,
-      theory: [t1],
-      practice: [asPractice(p1), asPractice(q1)],
-      test: [asTest(q0), asTest(p0), asTest(q2)]
+      theory: th2.length ? th2 : th1,
+      practice: pr2.length ? pr2 : pr1,
+      test: ts2
     };
 
     return [part1, part2];
@@ -177,7 +330,6 @@
   const diagResultStats = $("diagResultStats");
   const diagStartBtn = $("diagStartBtn");
 
-  // профиль
   const profileBtn = $("profileBtn");
   const profileModal = $("profileModal");
   const closeProfileBtn = $("closeProfileBtn");
@@ -216,7 +368,7 @@
   // ===== ТАЙПИНГ =====
   function finishTyping(el, text) {
     if (el._typeTimer) { clearTimeout(el._typeTimer); el._typeTimer = null; }
-    el.textContent = text;
+    el.innerHTML = renderMarkup(text);
     el.classList.remove("typing");
   }
 
@@ -226,19 +378,25 @@
     el.dataset.fullText = text;
 
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) { finishTyping(el, text); return; }
+    const plain = String(text).replace(/\[\[(.+?)\]\]/g, "$1");
+    if (reduced) {
+      el.innerHTML = renderMarkup(text);
+      el.classList.remove("typing");
+      return;
+    }
 
     el.textContent = "";
     el.classList.add("typing");
 
     let i = 0;
     function step() {
-      if (i < text.length) {
-        el.textContent += text[i++];
+      if (i < plain.length) {
+        el.textContent += plain[i++];
         el._typeTimer = setTimeout(step, speed);
       } else {
         el._typeTimer = null;
         el.classList.remove("typing");
+        el.innerHTML = renderMarkup(text);
       }
     }
 
@@ -737,8 +895,8 @@
       row.innerHTML =
         '<div class="lesson-node">' + num + "</div>" +
         '<div class="lesson-info">' +
-          '<div class="lesson-name" data-full-text="' + lesson.title.replace(/"/g, "&quot;") + '"></div>' +
-          '<div class="lesson-tagline">' + lesson.tag + "</div>" +
+          '<div class="lesson-name" data-full-text="' + escapeHtml(lesson.title) + '"></div>' +
+          '<div class="lesson-tagline">' + renderMarkup(lesson.tag) + "</div>" +
           '<div class="lesson-pills">' + pills + "</div>" +
         "</div>" +
         '<div class="lesson-side">' + side + "</div>";
@@ -788,7 +946,7 @@
         html +=
           '<button class="option" data-i="' + i + '">' +
             '<span class="opt-letter">' + String.fromCharCode(65 + i) + "</span>" +
-            "<span>" + opt + "</span>" +
+            "<span>" + renderMarkup(opt) + "</span>" +
           "</button>";
       });
       html += "</div>";
@@ -836,8 +994,8 @@
 
       const answerText = q.type === "choice" ? q.options[q.correct] : q.correct;
       let fbBody = "";
-      if (!correct) fbBody += "ПРАВИЛЬНЫЙ ОТВЕТ: <b>" + answerText + "</b><br>";
-      fbBody += q.exp || "";
+      if (!correct) fbBody += "ПРАВИЛЬНЫЙ ОТВЕТ: <b>" + renderMarkup(answerText) + "</b><br>";
+      fbBody += renderMarkup(q.exp || "");
 
       fb.innerHTML =
         '<div class="fb-title">' + (correct ? "✓ ВЕРНО" : "✕ НЕВЕРНО") + "</div>" +
@@ -904,7 +1062,7 @@
       hintBtn.addEventListener("click", function () {
         const box = $("hintBox");
         box.classList.remove("hidden");
-        box.textContent = q.hint;
+        box.innerHTML = renderMarkup(q.hint);
         hintBtn.disabled = true;
       });
     }
@@ -916,6 +1074,31 @@
     lesson.theory.forEach(function (t, i) {
       steps.push({ kind: "theory", data: t, n: i + 1, total: lesson.theory.length });
     });
+
+    const usedTerms = collectTermsFromItems([
+      ...(lesson.theory || []),
+      ...(lesson.practice || []),
+      ...(lesson.test || [])
+    ]).filter(function (t) { return !!GLOSSARY[t]; });
+
+    if (usedTerms.length) {
+      const rows = usedTerms.slice(0, 6).map(function (t) {
+        const g = GLOSSARY[t];
+        return "• [[" + t + "]] — " + g.def;
+      });
+      steps.push({
+        kind: "theory",
+        data: {
+          h: "РАЗБОР ОБОЗНАЧЕНИЙ",
+          f: usedTerms.map(function (t) { return t; }).join("   ·   "),
+          p: rows.join("\n")
+        },
+        n: lesson.theory.length + 1,
+        total: lesson.theory.length + 1,
+        isGlossary: true
+      });
+    }
+
     lesson.practice.forEach(function (q) { steps.push({ kind: "practice", data: q }); });
     lesson.test.forEach(function (q) { steps.push({ kind: "test", data: q }); });
     return steps;
@@ -940,6 +1123,7 @@
   }
 
   function closeLesson() {
+    hideTermPopover();
     lessonScreen.classList.add("hidden");
     resultScreen.classList.add("hidden");
     document.body.classList.remove("no-scroll");
@@ -950,6 +1134,7 @@
   closeLessonBtn.addEventListener("click", closeLesson);
 
   function renderStep() {
+    hideTermPopover();
     const step = session.steps[session.index];
 
     lessonProgressFill.style.width = (session.index / session.steps.length * 100) + "%";
@@ -999,8 +1184,8 @@
     lessonBody.innerHTML =
       '<div class="theory-num">ТЕОРИЯ · ' + step.n + " / " + step.total + "</div>" +
       '<h2 class="theory-title"></h2>' +
-      '<div class="formula">' + t.f + "</div>" +
-      '<p class="theory-text">' + t.p + "</p>";
+      '<div class="formula">' + renderMarkup(t.f) + "</div>" +
+      '<div class="theory-text" style="white-space:pre-line">' + renderMarkup(t.p) + "</div>";
 
     typeText(lessonBody.querySelector(".theory-title"), t.h, 16);
 
@@ -1145,6 +1330,7 @@
   }
 
   function renderDiagQuestion() {
+    hideTermPopover();
     const q = DIAG[diagSession.index];
     const isLast = diagSession.index === diagSession.total - 1;
 
@@ -1203,7 +1389,7 @@
     openDiagnostic();
   });
 
-  // ===== АВТОРИЗАЦИЯ: КОЛБЭК ОТ auth.js =====
+  // ===== АВТОРИЗАЦИЯ =====
   window.MTHX_ON_AUTH = function (isLoggedIn, user, remote) {
     if (!isLoggedIn) {
       currentUid = null;
