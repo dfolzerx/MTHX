@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTHX — Математика 7–11</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authScreen" class="auth">
+  <div class="auth-brand">MTHX</div>
+  <div class="auth-card">
+    <div class="auth-kicker">// ВХОД ПО ПАРОЛЮ</div>
+    <h1 class="auth-title">МАТЕМАТИКА<br>7–11</h1>
+    <p class="auth-text">Алгебра, геометрия, теория вероятностей и статистика. Каждый урок: теория → практика с подсказками → мини-контрольная.</p>
+    <form id="loginForm" autocomplete="off">
+      <label for="passwordInput">ПАРОЛЬ</label>
+      <input id="passwordInput" type="password" placeholder="• • • • •" />
+      <div id="loginError" class="auth-error"></div>
+      <button type="submit" class="btn btn-solid btn-lg btn-full">ВОЙТИ ↗</button>
+    </form>
+    <div class="auth-hint">ТЕСТОВЫЙ ПАРОЛЬ: <b>12345</b></div>
+  </div>
+  <div class="auth-foot">© 2026 MTHX · УЧЕБНЫЙ ПРОЕКТ</div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app hidden">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="logo">MTHX</div>
+      <div class="header-right">
+        <span id="headerProgress" class="header-progress">0 / 0</span>
+        <button id="themeToggle" class="icon-btn theme-toggle" aria-label="Сменить тему" title="Сменить тему">◐</button>
+        <button id="logoutBtn" class="btn btn-line btn-xs">ВЫЙТИ</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <div class="hero-left">
+        <div class="hero-kicker reveal">// ОНЛАЙН-КУРС · 7–11 КЛАСС</div>
+        <h1 class="hero-title" aria-label="УЧИСЬ РЕШАТЬ ЗАДАЧИ">
+          <span class="type-line" data-text="УЧИСЬ" aria-hidden="true"></span>
+          <span class="type-line" data-text="РЕШАТЬ" aria-hidden="true"></span>
+          <span class="type-line" data-text="ЗАДАЧИ" aria-hidden="true"></span>
+        </h1>
+        <p class="hero-text" aria-label="Сначала объясняем правило и показываем разобранный пример. Потом вы решаете сами — с подсказками. В конце — короткая контрольная, которая открывает следующий урок.">
+          <span class="typed-text" data-text="Сначала объясняем правило и показываем разобранный пример. Потом вы решаете сами — с подсказками. В конце — короткая контрольная, которая открывает следующий урок."></span>
+        </p>
+        <div class="hero-actions reveal">
+          <a href="#course" class="btn btn-line">НАЧАТЬ ОБУЧЕНИЕ ↗</a>
+        </div>
+      </div>
+      <div class="hero-right reveal">
+        <svg class="hero-svg" viewBox="0 0 420 420" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+          <g class="dots-layer" data-parallax="0.10" data-mouse="0.6" data-phase="0.5">
+            <g class="dots-float" fill="currentColor" stroke="none">
+              <circle cx="360" cy="80" r="2" fill-opacity="0.7"/><circle cx="380" cy="120" r="1.5" fill-opacity="0.5"/>
+              <circle cx="60" cy="120" r="2" fill-opacity="0.6"/><circle cx="90" cy="90" r="1.5" fill-opacity="0.4"/>
+              <circle cx="200" cy="60" r="1.5" fill-opacity="0.5"/><circle cx="230" cy="40" r="2" fill-opacity="0.6"/>
+              <circle cx="200" cy="300" r="1.5" fill-opacity="0.4"/><circle cx="180" cy="330" r="2" fill-opacity="0.5"/>
+              <circle cx="380" cy="260" r="1.5" fill-opacity="0.5"/><circle cx="400" cy="300" r="2" fill-opacity="0.4"/>
+              <circle cx="40" cy="300" r="1.5" fill-opacity="0.5"/><circle cx="70" cy="330" r="2" fill-opacity="0.4"/>
+            </g>
+          </g>
+          <g class="cube-layer c1" data-parallax="0.24" data-mouse="1.2" data-phase="0" data-rot="0.015">
+            <g class="cube-float cube-float-1" stroke-opacity="0.55">
+              <path d="M280 65 L327.6 92.5 L280 120 L232.4 92.5 Z"/>
+              <path d="M327.6 92.5 V147.5 M280 120 V175 M232.4 92.5 V147.5"/>
+              <path d="M232.4 147.5 L280 175 L327.6 147.5"/>
+            </g>
+          </g>
+          <g class="cube-layer c2" data-parallax="0.36" data-mouse="1.8" data-phase="1.8" data-rot="-0.018">
+            <g class="cube-float cube-float-2" stroke-opacity="0.4">
+              <path d="M120 182 L161.6 206 L120 230 L78.4 206 Z"/>
+              <path d="M161.6 206 V254 M120 230 V278 M78.4 206 V254"/>
+              <path d="M78.4 254 L120 278 L161.6 254"/>
+            </g>
+          </g>
+          <g class="cube-layer c3" data-parallax="0.20" data-mouse="1.0" data-phase="3.2" data-rot="0.02">
+            <g class="cube-float cube-float-3" stroke-opacity="0.3">
+              <path d="M300 260 L334.6 280 L300 300 L265.4 280 Z"/>
+              <path d="M334.6 280 V320 M300 300 V340 M265.4 280 V320"/>
+              <path d="M265.4 320 L300 340 L334.6 320"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="steps container">
+      <div class="steps-grid">
+        <div class="step-cell reveal"><div class="step-num">01</div><div class="step-name type-on-view">ТЕОРИЯ</div><div class="step-desc">Короткие карточки: правило, формула, разобранный пример. Без воды.</div></div>
+        <div class="step-cell reveal"><div class="step-num">02</div><div class="step-name type-on-view">ПРАКТИКА</div><div class="step-desc">Задачи с подсказками. Ошибка не обрывает урок — показываем шаги решения.</div></div>
+        <div class="step-cell reveal"><div class="step-num">03</div><div class="step-name type-on-view">КОНТРОЛЬНАЯ</div><div class="step-desc">3 вопроса без подсказок. Нужно 2 из 3 — тогда откроется следующий уровень.</div></div>
+      </div>
+    </section>
+
+    <section id="course" class="course container">
+      <div class="course-layout">
+        <div class="vertical-label">ПРОГРАММА КУРСА</div>
+        <div class="course-content">
+          <div class="course-head reveal">
+            <div>
+              <h2 class="course-title" id="courseTitle">АЛГЕБРА · 7 КЛАСС</h2>
+              <p class="course-sub" id="courseSubtitle"></p>
+            </div>
+            <div class="course-progress">
+              <div class="cp-line"><span>ПРОГРЕСС</span><b id="courseProgressText">0 / 0</b></div>
+              <div class="cp-track"><div id="courseProgressFill" class="cp-fill"></div></div>
+              <button id="retakeDiagBtn" class="btn btn-line btn-xs retake-btn">ТЕСТ УРОВНЯ</button>
+            </div>
+          </div>
+
+          <div class="tabs reveal">
+            <div class="tab-group" id="subjectTabs">
+              <button class="tab active" data-subject="algebra">АЛГЕБРА</button>
+              <button class="tab" data-subject="geometry">ГЕОМЕТРИЯ</button>
+              <button class="tab" data-subject="probability">ВЕРОЯТНОСТЬ</button>
+            </div>
+            <div class="tab-group" id="gradeTabs">
+              <button class="tab tab-sm active" data-grade="7">7</button>
+              <button class="tab tab-sm" data-grade="8">8</button>
+              <button class="tab tab-sm" data-grade="9">9</button>
+              <button class="tab tab-sm" data-grade="10">10</button>
+              <button class="tab tab-sm" data-grade="11">11</button>
+            </div>
+          </div>
+
+          <div id="levelMap" class="map"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats container">
+      <div class="stats-grid">
+        <div class="stat reveal"><div class="stat-num" id="statDone">0</div><div class="stat-cap">УРОКОВ ПРОЙДЕНО</div></div>
+        <div class="stat reveal"><div class="stat-num" id="statTotal">0</div><div class="stat-cap">УРОКОВ В ПРОГРАММЕ</div></div>
+        <div class="stat reveal"><div class="stat-num">3</div><div class="stat-cap">ПРЕДМЕТА</div></div>
+        <div class="stat reveal"><div class="stat-num">5</div><div class="stat-cap">КЛАССОВ</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container reveal">
+    <div class="footer-inner">
+      <div class="footer-links"><a href="#course">КУРСЫ</a><a href="#course">ПРОГРАММА</a></div>
+      <div class="footer-copy">© 2026 MTHX · УЧЕБНЫЙ ПРОЕКТ</div>
+      <div class="footer-links"><a href="#">УСЛОВИЯ</a><a href="#">КОНФИДЕНЦИАЛЬНОСТЬ</a></div>
+    </div>
+  </footer>
+</div>
+
+<!-- LESSON -->
+<div id="lessonScreen" class="lesson-screen hidden">
+  <div class="lesson-wrap">
+    <div class="lesson-head">
+      <button id="closeLessonBtn" class="icon-btn" aria-label="Закрыть">✕</button>
+      <div class="lesson-track"><div id="lessonProgressFill" class="lesson-fill"></div></div>
+    </div>
+    <div class="lesson-meta">
+      <span id="phasePill" class="phase-pill">ТЕОРИЯ</span>
+      <span id="stepCounter" class="step-counter">1 / 7</span>
+    </div>
+    <div id="lessonBody" class="lesson-body"></div>
+    <div id="lessonFooter" class="lesson-footer"></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="resultScreen" class="lesson-screen hidden">
+  <div class="result-wrap">
+    <div id="resultIcon" class="result-icon">✓</div>
+    <div class="result-kicker">// РЕЗУЛЬТАТ</div>
+    <h2 id="resultTitle" class="result-title">УРОК ПРОЙДЕН</h2>
+    <p id="resultText" class="result-text">Отличная работа. Следующий уровень открыт.</p>
+    <div class="result-stats" id="resultStats"></div>
+    <div class="result-actions" id="resultActions"></div>
+  </div>
+</div>
+
+<!-- DIAGNOSTIC -->
+<div id="diagScreen" class="lesson-screen hidden">
+  <div class="lesson-wrap">
+    <div class="lesson-head">
+      <div class="diag-badge">ТЕСТ УРОВНЯ</div>
+      <div class="lesson-track"><div id="diagProgressFill" class="lesson-fill"></div></div>
+    </div>
+    <div class="lesson-meta">
+      <span class="phase-pill test">ДИАГНОСТИКА</span>
+      <span id="diagCounter" class="step-counter">1 / 10</span>
+    </div>
+    <div id="diagBody" class="lesson-body"></div>
+    <div id="diagFooter" class="lesson-footer"></div>
+  </div>
+</div>
+
+<div id="diagResultScreen" class="lesson-screen hidden">
+  <div class="result-wrap">
+    <div class="result-icon ok">◎</div>
+    <div class="result-kicker">// ТЕСТ УРОВНЯ</div>
+    <h2 id="diagResultTitle" class="result-title">ТВОЙ УРОВЕНЬ</h2>
+    <p id="diagResultText" class="result-text"></p>
+    <div id="diagResultStats" class="result-stats"></div>
+    <div class="result-actions">
+      <button id="diagStartBtn" class="btn btn-solid btn-lg btn-full">НАЧАТЬ ОБУЧЕНИЕ →</button>
+    </div>
+  </div>
+</div>
+
+<script src="curriculum.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
