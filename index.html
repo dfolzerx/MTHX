@@ -15,16 +15,22 @@
 <div id="authScreen" class="auth">
   <div class="auth-brand">MTHX</div>
   <div class="auth-card">
-    <div class="auth-kicker">// ВХОД ПО ПАРОЛЮ</div>
+    <div class="auth-kicker">// ВХОД</div>
     <h1 class="auth-title">МАТЕМАТИКА<br>7–11</h1>
     <p class="auth-text">Алгебра, геометрия, теория вероятностей и статистика. Каждый урок: теория → практика с подсказками → мини-контрольная.</p>
-    <form id="loginForm" autocomplete="off">
-      <label for="passwordInput">ПАРОЛЬ</label>
-      <input id="passwordInput" type="password" placeholder="• • • • •" />
+
+    <form id="magicForm" autocomplete="off">
+      <label for="emailInput">ЭЛЕКТРОННАЯ ПОЧТА</label>
+      <input id="emailInput" type="email" placeholder="student@mail.ru" required />
       <div id="loginError" class="auth-error"></div>
-      <button type="submit" class="btn btn-solid btn-lg btn-full">ВОЙТИ ↗</button>
+      <button type="submit" class="btn btn-solid btn-lg btn-full">ПОЛУЧИТЬ ССЫЛКУ НА ПОЧТУ ↗</button>
     </form>
-    <div class="auth-hint">ТЕСТОВЫЙ ПАРОЛЬ: <b>12345</b></div>
+
+    <div class="auth-divider"><span>ИЛИ</span></div>
+
+    <button id="googleBtn" type="button" class="btn btn-line btn-lg btn-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
+
+    <div id="magicStatus" class="auth-hint hidden"></div>
   </div>
   <div class="auth-foot">© 2026 MTHX · УЧЕБНЫЙ ПРОЕКТ</div>
 </div>
@@ -216,6 +222,7 @@
 </div>
 
 <script src="curriculum.js"></script>
-<script src="script.js"></script>
+<script type="module" src="script.js"></script>
+<script type="module" src="auth.js"></script>
 </body>
 </html>

@@ -1,14 +1,14 @@
 (function () {
   "use strict";
 
-  const AUTH_KEY = "mthx_auth_v1";
-  const STATE_KEY = "mthx_state_v1";
-  const PASSWORD = "12345";
   const PASS_RATIO = 0.66;
   const SUBJECTS = ["algebra", "geometry", "probability"];
 
   const CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
   const DIAG = window.MTHX_DIAGNOSTIC || [];
+
+  let currentUid = null;
+  let appInited = false;
 
   let state = {
     completed: {},
@@ -25,9 +25,6 @@
 
   const authScreen = $("authScreen");
   const app = $("app");
-  const loginForm = $("loginForm");
-  const passwordInput = $("passwordInput");
-  const loginError = $("loginError");
   const logoutBtn = $("logoutBtn");
   const themeToggle = $("themeToggle");
   const headerProgress = $("headerProgress");
@@ -130,21 +127,51 @@
   }
 
   // ===== ХРАНИЛИЩЕ =====
-  function loadState() {
+  function stateStorageKey() {
+    return currentUid ? "mthx_state_" + currentUid : "mthx_state_guest";
+  }
+
+  function readLocalStateByKey(key) {
     try {
-      const raw = localStorage.getItem(STATE_KEY);
-      if (!raw) return;
-      const p = JSON.parse(raw);
-      state.completed = p.completed && typeof p.completed === "object" ? p.completed : {};
-      state.subject = SUBJECTS.includes(p.subject) ? p.subject : "algebra";
-      state.grade = [7, 8, 9, 10, 11].includes(Number(p.grade)) ? Number(p.grade) : 7;
-      state.theme = p.theme === "light" ? "light" : "dark";
-      state.diagnostic = p.diagnostic && typeof p.diagnostic === "object" ? p.diagnostic : null;
-    } catch (e) {}
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function normalizeLoaded(p) {
+    if (!p || typeof p !== "object") return null;
+    return {
+      completed: p.completed && typeof p.completed === "object" ? p.completed : {},
+      subject: SUBJECTS.includes(p.subject) ? p.subject : "algebra",
+      grade: [7, 8, 9, 10, 11].includes(Number(p.grade)) ? Number(p.grade) : 7,
+      theme: p.theme === "light" ? "light" : "dark",
+      diagnostic: p.diagnostic && typeof p.diagnostic === "object" ? p.diagnostic : null
+    };
+  }
+
+  function loadState() {
+    const local = normalizeLoaded(readLocalStateByKey(stateStorageKey()));
+    if (local) state = local;
   }
 
   function saveState() {
-    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(stateStorageKey(), JSON.stringify(state));
+    } catch (e) {}
+
+    if (currentUid && window.MTHX_AUTH && window.MTHX_AUTH.pushState) {
+      window.MTHX_AUTH.pushState(currentUid, {
+        completed: state.completed,
+        subject: state.subject,
+        grade: state.grade,
+        theme: state.theme,
+        diagnostic: state.diagnostic || null,
+        updatedAt: new Date().toISOString()
+      }).catch(function () {});
+    }
   }
 
   // ===== ТЕМА =====
@@ -187,27 +214,29 @@
       return;
     }
 
-    revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
 
-        const target = entry.target;
-        target.classList.add("visible");
-        revealObserver.unobserve(target);
+          const target = entry.target;
+          target.classList.add("visible");
+          revealObserver.unobserve(target);
 
-        if (target.classList.contains("type-on-view")) {
-          typeOnViewElement(target);
-        }
+          if (target.classList.contains("type-on-view")) {
+            typeOnViewElement(target);
+          }
 
-        target.querySelectorAll(".type-on-view").forEach(typeOnViewElement);
+          target.querySelectorAll(".type-on-view").forEach(typeOnViewElement);
 
-        const lessonName = target.querySelector(".lesson-name");
-        if (lessonName && lessonName.dataset.fullText && lessonName.dataset.typedDone !== "1") {
-          lessonName.dataset.typedDone = "1";
-          typeText(lessonName, lessonName.dataset.fullText, 14);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+          const lessonName = target.querySelector(".lesson-name");
+          if (lessonName && lessonName.dataset.fullText && lessonName.dataset.typedDone !== "1") {
+            lessonName.dataset.typedDone = "1";
+            typeText(lessonName, lessonName.dataset.fullText, 14);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    }
 
     observeReveals();
   }
@@ -284,7 +313,7 @@
     setTimeout(stepTitle, 150);
   }
 
-  // ===== ПАРАЛЛАКС КУБОВ (БЕЗ СБРОСА ПРИ MOUSELEAVE) =====
+  // ===== ПАРАЛЛАКС КУБОВ =====
   let parallaxStarted = false;
   function initParallax() {
     if (parallaxStarted) return;
@@ -340,47 +369,35 @@
         target.x = Math.max(-1, Math.min(1, mx * 2));
         target.y = Math.max(-1, Math.min(1, my * 2));
       });
-      // mouseleave НЕ сбрасывает target — плавность сохраняется
     }
   }
 
-  // ===== АВТОРИЗАЦИЯ =====
-  function isAuthed() { return localStorage.getItem(AUTH_KEY) === "1"; }
-
+  // ===== ЭКРАНЫ =====
   function showAuth() {
     app.classList.add("hidden");
     authScreen.classList.remove("hidden");
-    passwordInput.value = "";
-    loginError.textContent = "";
-    setTimeout(function () { passwordInput.focus(); }, 50);
   }
 
   function showApp() {
     authScreen.classList.add("hidden");
     app.classList.remove("hidden");
+
+    if (!appInited) {
+      appInited = true;
+      initReveal();
+      initParallax();
+    }
+
     updateAll();
-    initReveal();
-    initParallax();
     runHeroTyping();
+
     if (!state.diagnostic) {
       openDiagnostic();
     }
   }
 
-  loginForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (passwordInput.value.trim() === PASSWORD) {
-      localStorage.setItem(AUTH_KEY, "1");
-      showApp();
-    } else {
-      loginError.textContent = "Неверный пароль. Попробуйте ещё раз.";
-      passwordInput.focus();
-    }
-  });
-
   logoutBtn.addEventListener("click", function () {
-    localStorage.removeItem(AUTH_KEY);
-    showAuth();
+    if (window.MTHX_AUTH) window.MTHX_AUTH.logout();
   });
 
   // ===== КЛЮЧИ И СЧЁТЧИКИ =====
@@ -893,13 +910,60 @@
     openDiagnostic();
   });
 
-  // ===== СТАРТ =====
-  loadState();
-  applyTheme();
+  // ===== АВТОРИЗАЦИЯ: КОЛБЭК ОТ auth.js =====
+  window.MTHX_ON_AUTH = function (isLoggedIn, user, remote) {
+    if (!isLoggedIn) {
+      currentUid = null;
+      showAuth();
+      return;
+    }
 
-  if (isAuthed()) {
+    currentUid = user.uid;
+
+    // локальный кэш для этого uid (или гостевой прогресс при первом входе)
+    const uidLocal = normalizeLoaded(readLocalStateByKey("mthx_state_" + currentUid));
+    const guestLocal = normalizeLoaded(readLocalStateByKey("mthx_state_guest"));
+    const baseLocal = uidLocal || guestLocal || null;
+
+    const remoteNorm = remote ? normalizeLoaded(remote) : null;
+
+    if (remoteNorm) {
+      // объединяем пройденные уроки: облако + локальные
+      const mergedCompleted = Object.assign(
+        {},
+        baseLocal ? baseLocal.completed : {},
+        remoteNorm.completed || {}
+      );
+
+      state.completed = mergedCompleted;
+      state.subject = SUBJECTS.includes(remoteNorm.subject) ? remoteNorm.subject : (baseLocal ? baseLocal.subject : "algebra");
+      state.grade = [7, 8, 9, 10, 11].includes(Number(remoteNorm.grade)) ? Number(remoteNorm.grade) : (baseLocal ? baseLocal.grade : 7);
+      state.theme = remoteNorm.theme || (baseLocal ? baseLocal.theme : "dark");
+      state.diagnostic = remoteNorm.diagnostic || (baseLocal ? baseLocal.diagnostic : null);
+    } else if (baseLocal) {
+      state = baseLocal;
+    }
+
+    // сохраняем объединённое состояние и в localStorage, и в Firestore
+    saveState();
+    applyTheme();
+
+    // если пришли из гостевого режима — перенесли прогресс в аккаунт
+    if (!uidLocal && guestLocal) {
+      saveState();
+    }
+
     showApp();
-  } else {
-    showAuth();
+  };
+
+  // если auth.js успел сработать до загрузки script.js
+  if (window._pendingAuthCall) {
+    const call = window._pendingAuthCall;
+    window._pendingAuthCall = null;
+    window.MTHX_ON_AUTH(call[0], call[1], call[2]);
   }
+
+  // ===== СТАРТ =====
+  applyTheme();
+  showAuth();
 })();
