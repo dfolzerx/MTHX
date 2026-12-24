@@ -17,7 +17,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBBl6ofX9AtL5S5_XPaWgO_GigogPQF2MU",
+  apiKey: "AIzaSyBBl6ofX9AtL5S5_XPaWgO_G1gogPQF2MU",
   authDomain: "mthx-3a192.firebaseapp.com",
   projectId: "mthx-3a192",
   storageBucket: "mthx-3a192.firebasestorage.app",
