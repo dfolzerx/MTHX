@@ -4,9 +4,121 @@
   const PASS_RATIO = 0.66;
   const SUBJECTS = ["algebra", "geometry", "probability"];
 
-  const CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
+  const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
   const DIAG = window.MTHX_DIAGNOSTIC || [];
 
+  // ===== РАСШИРЕНИЕ ПРОГРАММЫ =====
+  function cloneQ(q) { return JSON.parse(JSON.stringify(q)); }
+
+  function asPractice(q) {
+    const c = cloneQ(q);
+    if (!c.hint) c.hint = c.exp ? ("Подсказка: " + c.exp) : "Вспомни правило из теории.";
+    return c;
+  }
+
+  function asTest(q) {
+    const c = cloneQ(q);
+    delete c.hint;
+    return c;
+  }
+
+  function splitLesson(L) {
+    const theory = L.theory || [];
+    const practice = L.practice || [];
+    const test = L.test || [];
+
+    const t0 = theory[0] || { h: "ТЕОРИЯ", f: "", p: "" };
+    const t1 = theory[1] || theory[0] || t0;
+    const p0 = practice[0] || test[0];
+    const p1 = practice[1] || practice[0] || test[1];
+    const q0 = test[0] || p0;
+    const q1 = test[1] || p1;
+    const q2 = test[2] || q0;
+
+    const part1 = {
+      id: L.id + "-1",
+      title: L.title + " · часть 1",
+      tag: L.tag,
+      theory: [t0],
+      practice: [asPractice(p0), asPractice(q0)],
+      test: [asTest(q1), asTest(q2), asTest(p1)]
+    };
+
+    const part2 = {
+      id: L.id + "-2",
+      title: L.title + " · часть 2",
+      tag: L.tag,
+      theory: [t1],
+      practice: [asPractice(p1), asPractice(q1)],
+      test: [asTest(q0), asTest(p0), asTest(q2)]
+    };
+
+    return [part1, part2];
+  }
+
+  function buildFinalExam(subject, grade, expandedLessons) {
+    const seen = new Set();
+    const unique = [];
+
+    expandedLessons.forEach(function (l) {
+      (l.test || []).forEach(function (q) {
+        if (!seen.has(q.text)) {
+          seen.add(q.text);
+          unique.push(cloneQ(q));
+        }
+      });
+    });
+
+    const count = Math.min(6, unique.length);
+    const picked = [];
+
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(i * unique.length / count);
+      picked.push(unique[idx]);
+    }
+
+    const finalQs = picked.map(function (q) {
+      const c = cloneQ(q);
+      delete c.hint;
+      if (c.type === "choice" && Array.isArray(c.options)) {
+        const oldCorrect = c.correct;
+        c.options = c.options.slice().reverse();
+        c.correct = c.options.length - 1 - oldCorrect;
+      }
+      return c;
+    });
+
+    return {
+      id: "final-" + subject + "-" + grade,
+      title: "ИТОГОВАЯ КОНТРОЛЬНАЯ",
+      tag: grade + " класс · все темы",
+      isFinal: true,
+      theory: [],
+      practice: [],
+      test: finalQs
+    };
+  }
+
+  const CURRICULUM = { algebra: {}, geometry: {}, probability: {} };
+
+  SUBJECTS.forEach(function (subj) {
+    [7, 8, 9, 10, 11].forEach(function (g) {
+      const baseList = (BASE_CURRICULUM[subj] && BASE_CURRICULUM[subj][g]) || [];
+      let expanded = [];
+
+      baseList.forEach(function (L) {
+        expanded = expanded.concat(splitLesson(L));
+      });
+
+      if (expanded.length) {
+        expanded.push(buildFinalExam(subj, g, expanded));
+      }
+
+      CURRICULUM[subj][g] = expanded;
+    });
+  });
+
+  // ===== СОСТОЯНИЕ =====
   let currentUid = null;
   let appInited = false;
 
@@ -25,7 +137,6 @@
 
   const authScreen = $("authScreen");
   const app = $("app");
-  const logoutBtn = $("logoutBtn");
   const themeToggle = $("themeToggle");
   const headerProgress = $("headerProgress");
 
@@ -65,6 +176,21 @@
   const diagResultText = $("diagResultText");
   const diagResultStats = $("diagResultStats");
   const diagStartBtn = $("diagStartBtn");
+
+  // профиль
+  const profileBtn = $("profileBtn");
+  const profileModal = $("profileModal");
+  const closeProfileBtn = $("closeProfileBtn");
+  const profileAvatar = $("profileAvatar");
+  const profileName = $("profileName");
+  const profileEmail = $("profileEmail");
+  const profileProvider = $("profileProvider");
+  const profileStats = $("profileStats");
+  const profileThemeBtn = $("profileThemeBtn");
+  const profileDiagBtn = $("profileDiagBtn");
+  const profileLogoutBtn = $("profileLogoutBtn");
+  const profileChipAvatar = $("profileChipAvatar");
+  const profileChipEmail = $("profileChipEmail");
 
   // ===== ЗВУК =====
   let audioCtx = null;
@@ -127,6 +253,32 @@
   }
 
   // ===== ХРАНИЛИЩЕ =====
+  function migrateCompleted(completed) {
+    const out = {};
+    if (!completed || typeof completed !== "object") return out;
+
+    Object.keys(completed).forEach(function (k) {
+      out[k] = completed[k];
+      if (!/-[12]$/.test(k) && !k.startsWith("final-")) {
+        out[k + "-1"] = completed[k];
+        out[k + "-2"] = completed[k];
+      }
+    });
+
+    return out;
+  }
+
+  function normalizeLoaded(p) {
+    if (!p || typeof p !== "object") return null;
+    return {
+      completed: migrateCompleted(p.completed),
+      subject: SUBJECTS.includes(p.subject) ? p.subject : "algebra",
+      grade: [7, 8, 9, 10, 11].includes(Number(p.grade)) ? Number(p.grade) : 7,
+      theme: p.theme === "light" ? "light" : "dark",
+      diagnostic: p.diagnostic && typeof p.diagnostic === "object" ? p.diagnostic : null
+    };
+  }
+
   function stateStorageKey() {
     return currentUid ? "mthx_state_" + currentUid : "mthx_state_guest";
   }
@@ -139,17 +291,6 @@
     } catch (e) {
       return null;
     }
-  }
-
-  function normalizeLoaded(p) {
-    if (!p || typeof p !== "object") return null;
-    return {
-      completed: p.completed && typeof p.completed === "object" ? p.completed : {},
-      subject: SUBJECTS.includes(p.subject) ? p.subject : "algebra",
-      grade: [7, 8, 9, 10, 11].includes(Number(p.grade)) ? Number(p.grade) : 7,
-      theme: p.theme === "light" ? "light" : "dark",
-      diagnostic: p.diagnostic && typeof p.diagnostic === "object" ? p.diagnostic : null
-    };
   }
 
   function loadState() {
@@ -372,6 +513,103 @@
     }
   }
 
+  // ===== ПРОФИЛЬ =====
+  function updateProfileChip(user) {
+    if (!profileChipAvatar || !profileChipEmail) return;
+
+    if (!user) {
+      profileChipAvatar.textContent = "U";
+      profileChipEmail.textContent = "";
+      return;
+    }
+
+    const email = user.email || "";
+    const name = user.displayName || (email ? email.split("@")[0] : "U");
+
+    profileChipAvatar.textContent = (name[0] || "U").toUpperCase();
+    profileChipEmail.textContent = email;
+  }
+
+  function openProfile() {
+    const user = (window.MTHX_AUTH && window.MTHX_AUTH.currentUser) || null;
+    const email = user && user.email ? user.email : "гость";
+    const name = user && user.displayName ? user.displayName : (email.split("@")[0] || "Пользователь");
+
+    let providerLabel = "—";
+    if (user && user.providerData && user.providerData.length) {
+      const pid = user.providerData[0].providerId;
+      if (pid === "google.com") providerLabel = "GOOGLE";
+      else if (pid === "password") providerLabel = "EMAIL";
+      else if (pid === "emailLink") providerLabel = "EMAIL LINK";
+      else providerLabel = pid;
+    }
+
+    if (profileAvatar) profileAvatar.textContent = (name[0] || "U").toUpperCase();
+    if (profileName) profileName.textContent = name.toUpperCase();
+    if (profileEmail) profileEmail.textContent = email;
+    if (profileProvider) profileProvider.textContent = "СПОСОБ ВХОДА: " + providerLabel;
+
+    const done = Object.keys(state.completed).length;
+    const total = totalLessons();
+    const pct = total ? Math.round(done / total * 100) : 0;
+
+    let diagText = "не пройден";
+    if (state.diagnostic) {
+      diagText = state.diagnostic.score + " / " + state.diagnostic.total + " → " + state.diagnostic.grade + " кл.";
+    }
+
+    if (profileStats) {
+      profileStats.innerHTML =
+        '<div class="pstat"><span>ПРОЙДЕНО</span><b>' + done + " / " + total + "</b></div>" +
+        '<div class="pstat"><span>ПРОГРЕСС</span><b>' + pct + "%</b></div>" +
+        '<div class="pstat"><span>КЛАСС</span><b>' + state.grade + "</b></div>" +
+        '<div class="pstat"><span>ТЕСТ УРОВНЯ</span><b>' + diagText + "</b></div>";
+    }
+
+    if (profileThemeBtn) {
+      profileThemeBtn.textContent = state.theme === "dark" ? "СВЕТЛАЯ ТЕМА" : "ТЁМНАЯ ТЕМА";
+    }
+
+    if (profileModal) profileModal.classList.remove("hidden");
+    document.body.classList.add("no-scroll");
+  }
+
+  function closeProfile() {
+    if (profileModal) profileModal.classList.add("hidden");
+    document.body.classList.remove("no-scroll");
+  }
+
+  if (profileBtn) profileBtn.addEventListener("click", openProfile);
+  if (closeProfileBtn) closeProfileBtn.addEventListener("click", closeProfile);
+  if (profileModal) {
+    profileModal.addEventListener("click", function (e) {
+      if (e.target === profileModal) closeProfile();
+    });
+  }
+
+  if (profileThemeBtn) {
+    profileThemeBtn.addEventListener("click", function () {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyTheme();
+      profileThemeBtn.textContent = state.theme === "dark" ? "СВЕТЛАЯ ТЕМА" : "ТЁМНАЯ ТЕМА";
+    });
+  }
+
+  if (profileDiagBtn) {
+    profileDiagBtn.addEventListener("click", function () {
+      closeProfile();
+      openDiagnostic();
+    });
+  }
+
+  if (profileLogoutBtn) {
+    profileLogoutBtn.addEventListener("click", function () {
+      closeProfile();
+      if (window.MTHX_AUTH) window.MTHX_AUTH.logout();
+    });
+  }
+
   // ===== ЭКРАНЫ =====
   function showAuth() {
     app.classList.add("hidden");
@@ -395,10 +633,6 @@
       openDiagnostic();
     }
   }
-
-  logoutBtn.addEventListener("click", function () {
-    if (window.MTHX_AUTH) window.MTHX_AUTH.logout();
-  });
 
   // ===== КЛЮЧИ И СЧЁТЧИКИ =====
   function lessonKey(subject, grade, lessonId) { return subject + "-" + grade + "-" + lessonId; }
@@ -437,18 +671,22 @@
     typeText(courseTitle, titleText, 18);
 
     const list = lessonsOf(state.subject, state.grade);
+
     let done = 0;
     list.forEach(function (l) {
       if (state.completed[lessonKey(state.subject, state.grade, l.id)]) done++;
     });
 
-    courseSubtitle.textContent = list.length + " уроков · теория, практика и контрольная в каждом";
+    const regularCount = list.filter(function (l) { return !l.isFinal; }).length;
+    courseSubtitle.textContent = regularCount + " уроков + итоговая контрольная";
+
     courseProgressText.textContent = done + " / " + list.length;
     courseProgressFill.style.width = (list.length ? (done / list.length) * 100 : 0) + "%";
 
     document.querySelectorAll("#subjectTabs .tab").forEach(function (b) {
       b.classList.toggle("active", b.dataset.subject === state.subject);
     });
+
     document.querySelectorAll("#gradeTabs .tab").forEach(function (b) {
       b.classList.toggle("active", Number(b.dataset.grade) === state.grade);
     });
@@ -458,28 +696,50 @@
 
   function renderMap(list) {
     levelMap.innerHTML = "";
+
+    const regular = list.filter(function (l) { return !l.isFinal; });
+    const allRegularDone = regular.length > 0 && regular.every(function (l) {
+      return !!state.completed[lessonKey(state.subject, state.grade, l.id)];
+    });
+
     let currentFound = false;
 
     list.forEach(function (lesson, i) {
       const key = lessonKey(state.subject, state.grade, lesson.id);
       const done = !!state.completed[key];
+      const isFinal = !!lesson.isFinal;
+
       let status = "locked";
-      if (done) status = "done";
-      else if (!currentFound) { status = "current"; currentFound = true; }
+
+      if (done) {
+        status = "done";
+      } else if (isFinal) {
+        if (allRegularDone) {
+          status = "current";
+          currentFound = true;
+        }
+      } else if (!currentFound) {
+        status = "current";
+        currentFound = true;
+      }
 
       const row = document.createElement("div");
-      row.className = "lesson-row reveal " + status;
+      row.className = "lesson-row reveal " + status + (isFinal ? " final-row" : "");
       row.style.transitionDelay = Math.min(i * 55, 440) + "ms";
 
-      const num = String(i + 1).padStart(2, "0");
+      const num = isFinal ? "★" : String(i + 1).padStart(2, "0");
       const side = status === "done" ? "✓" : status === "current" ? "↗" : "×";
+
+      const pills = isFinal
+        ? '<span class="final-pill">ИТОГОВАЯ</span>'
+        : '<span>ТЕОРИЯ</span><span>ПРАКТИКА</span><span>КОНТРОЛЬНАЯ</span>';
 
       row.innerHTML =
         '<div class="lesson-node">' + num + "</div>" +
         '<div class="lesson-info">' +
           '<div class="lesson-name" data-full-text="' + lesson.title.replace(/"/g, "&quot;") + '"></div>' +
           '<div class="lesson-tagline">' + lesson.tag + "</div>" +
-          '<div class="lesson-pills"><span>ТЕОРИЯ</span><span>ПРАКТИКА</span><span>КОНТРОЛЬНАЯ</span></div>' +
+          '<div class="lesson-pills">' + pills + "</div>" +
         "</div>" +
         '<div class="lesson-side">' + side + "</div>";
 
@@ -695,10 +955,15 @@
     lessonProgressFill.style.width = (session.index / session.steps.length * 100) + "%";
     stepCounter.textContent = (session.index + 1) + " / " + session.steps.length;
 
-    phasePill.className = "phase-pill " + step.kind;
-    phasePill.textContent =
-      step.kind === "theory" ? "ТЕОРИЯ" :
+    let pillText = step.kind === "theory" ? "ТЕОРИЯ" :
       step.kind === "practice" ? "ПРАКТИКА" : "КОНТРОЛЬНАЯ";
+
+    if (step.kind === "test" && session.lesson && session.lesson.isFinal) {
+      pillText = "ИТОГОВАЯ";
+    }
+
+    phasePill.className = "phase-pill " + step.kind;
+    phasePill.textContent = pillText;
 
     lessonBody.innerHTML = "";
     lessonFooter.innerHTML = "";
@@ -777,17 +1042,29 @@
     resultScreen.scrollTop = 0;
     resultIcon.className = "result-icon";
 
+    const isFinal = session.lesson && session.lesson.isFinal;
+
     let actionsHtml = "";
     let title = "";
 
     if (kind === "pass") {
       resultIcon.classList.add("ok");
       resultIcon.textContent = "✓";
-      title = session.firstPass ? "УРОК ПРОЙДЕН" : "УРОК ПОВТОРЁН";
-      resultText.textContent = "Контрольная сдана. Следующий уровень открыт.";
-      resultStats.innerHTML =
-        '<div class="rstat"><span>КОНТРОЛЬНАЯ</span><b>' + session.testCorrect + " / " + session.testTotal + "</b></div>" +
-        '<div class="rstat"><span>СЛЕДУЮЩИЙ УРОК</span><b>ОТКРЫТ</b></div>';
+
+      if (isFinal) {
+        title = session.firstPass ? "ИТОГОВАЯ СДАНА" : "ИТОГОВАЯ ПОВТОРЕНА";
+        resultText.textContent = "Курс класса завершён. Отличная работа!";
+        resultStats.innerHTML =
+          '<div class="rstat"><span>КОНТРОЛЬНАЯ</span><b>' + session.testCorrect + " / " + session.testTotal + "</b></div>" +
+          '<div class="rstat"><span>СТАТУС</span><b>КЛАСС ЗАВЕРШЁН</b></div>';
+      } else {
+        title = session.firstPass ? "УРОК ПРОЙДЕН" : "УРОК ПОВТОРЁН";
+        resultText.textContent = "Контрольная сдана. Следующий уровень открыт.";
+        resultStats.innerHTML =
+          '<div class="rstat"><span>КОНТРОЛЬНАЯ</span><b>' + session.testCorrect + " / " + session.testTotal + "</b></div>" +
+          '<div class="rstat"><span>СЛЕДУЮЩИЙ УРОК</span><b>ОТКРЫТ</b></div>';
+      }
+
       actionsHtml = '<button id="toMapBtn" class="btn btn-solid btn-lg btn-full">К КАРТЕ КУРСА →</button>';
 
       tone(523, 0.1);
@@ -796,11 +1073,27 @@
     } else {
       resultIcon.classList.add("bad");
       resultIcon.textContent = "✕";
-      title = "КОНТРОЛЬНАЯ НЕ СДАНА";
-      resultText.textContent = "Нужно ответить правильно минимум на 2 из 3 вопросов. Повторите теорию и попробуйте снова.";
-      resultStats.innerHTML =
-        '<div class="rstat"><span>КОНТРОЛЬНАЯ</span><b>' + session.testCorrect + " / " + session.testTotal + "</b></div>" +
-        '<div class="rstat"><span>СЛЕДУЮЩИЙ УРОК</span><b>ЗАКРЫТ</b></div>';
+
+      const minCorrect = Math.ceil(session.testTotal * PASS_RATIO);
+
+      if (isFinal) {
+        title = "ИТОГОВАЯ НЕ СДАНА";
+        resultText.textContent =
+          "Нужно ответить правильно минимум на " + minCorrect + " из " + session.testTotal +
+          " вопросов. Повторите темы и попробуйте снова.";
+        resultStats.innerHTML =
+          '<div class="rstat"><span>КОНТРОЛЬНАЯ</span><b>' + session.testCorrect + " / " + session.testTotal + "</b></div>" +
+          '<div class="rstat"><span>СТАТУС</span><b>НЕ СДАНА</b></div>';
+      } else {
+        title = "КОНТРОЛЬНАЯ НЕ СДАНА";
+        resultText.textContent =
+          "Нужно ответить правильно минимум на " + minCorrect + " из " + session.testTotal +
+          " вопросов. Повторите теорию и попробуйте снова.";
+        resultStats.innerHTML =
+          '<div class="rstat"><span>КОНТРОЛЬНАЯ</span><b>' + session.testCorrect + " / " + session.testTotal + "</b></div>" +
+          '<div class="rstat"><span>СЛЕДУЮЩИЙ УРОК</span><b>ЗАКРЫТ</b></div>';
+      }
+
       actionsHtml =
         '<button id="retryTestBtn" class="btn btn-solid btn-lg btn-full">ПОВТОРИТЬ КОНТРОЛЬНУЮ →</button>' +
         '<button id="toMapBtn" class="btn btn-line btn-lg btn-full">К КАРТЕ</button>';
@@ -914,13 +1207,14 @@
   window.MTHX_ON_AUTH = function (isLoggedIn, user, remote) {
     if (!isLoggedIn) {
       currentUid = null;
+      updateProfileChip(null);
       showAuth();
       return;
     }
 
     currentUid = user.uid;
+    updateProfileChip(user);
 
-    // локальный кэш для этого uid (или гостевой прогресс при первом входе)
     const uidLocal = normalizeLoaded(readLocalStateByKey("mthx_state_" + currentUid));
     const guestLocal = normalizeLoaded(readLocalStateByKey("mthx_state_guest"));
     const baseLocal = uidLocal || guestLocal || null;
@@ -928,7 +1222,6 @@
     const remoteNorm = remote ? normalizeLoaded(remote) : null;
 
     if (remoteNorm) {
-      // объединяем пройденные уроки: облако + локальные
       const mergedCompleted = Object.assign(
         {},
         baseLocal ? baseLocal.completed : {},
@@ -944,11 +1237,9 @@
       state = baseLocal;
     }
 
-    // сохраняем объединённое состояние и в localStorage, и в Firestore
     saveState();
     applyTheme();
 
-    // если пришли из гостевого режима — перенесли прогресс в аккаунт
     if (!uidLocal && guestLocal) {
       saveState();
     }
@@ -956,7 +1247,6 @@
     showApp();
   };
 
-  // если auth.js успел сработать до загрузки script.js
   if (window._pendingAuthCall) {
     const call = window._pendingAuthCall;
     window._pendingAuthCall = null;
@@ -964,6 +1254,7 @@
   }
 
   // ===== СТАРТ =====
+  loadState();
   applyTheme();
   showAuth();
 })();

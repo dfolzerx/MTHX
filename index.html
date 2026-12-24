@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MTHX — Математика 7–11</title>
+<title>MTHX — Ваш помощник в математике</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="profile.css">
 </head>
 <body>
 
@@ -16,7 +17,8 @@
   <div class="auth-brand">MTHX</div>
   <div class="auth-card">
     <div class="auth-kicker">// ВХОД</div>
-    <h1 class="auth-title">МАТЕМАТИКА<br>7–11</h1>
+    <h1 class="auth-title">MTHX</h1>
+    <p class="auth-subtitle">Ваш помощник в математике</p>
     <p class="auth-text">Алгебра, геометрия, теория вероятностей и статистика. Каждый урок: теория → практика с подсказками → мини-контрольная.</p>
 
     <form id="magicForm" autocomplete="off">
@@ -42,8 +44,11 @@
       <div class="logo">MTHX</div>
       <div class="header-right">
         <span id="headerProgress" class="header-progress">0 / 0</span>
+        <button id="profileBtn" class="profile-chip" type="button" title="Профиль">
+          <span id="profileChipAvatar" class="profile-chip-avatar">U</span>
+          <span id="profileChipEmail" class="profile-chip-email"></span>
+        </button>
         <button id="themeToggle" class="icon-btn theme-toggle" aria-label="Сменить тему" title="Сменить тему">◐</button>
-        <button id="logoutBtn" class="btn btn-line btn-xs">ВЫЙТИ</button>
       </div>
     </div>
   </header>
@@ -162,6 +167,30 @@
       <div class="footer-links"><a href="#">УСЛОВИЯ</a><a href="#">КОНФИДЕНЦИАЛЬНОСТЬ</a></div>
     </div>
   </footer>
+</div>
+
+<!-- PROFILE -->
+<div id="profileModal" class="modal-overlay hidden">
+  <div class="modal-card profile-card">
+    <div class="modal-head">
+      <div class="modal-title">ПРОФИЛЬ</div>
+      <button id="closeProfileBtn" class="icon-btn" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="profile-top">
+      <div id="profileAvatar" class="profile-avatar">U</div>
+      <div class="profile-info">
+        <div id="profileName" class="profile-name">ПОЛЬЗОВАТЕЛЬ</div>
+        <div id="profileEmail" class="profile-email">—</div>
+        <div id="profileProvider" class="profile-provider">—</div>
+      </div>
+    </div>
+    <div class="profile-stats" id="profileStats"></div>
+    <div class="profile-actions">
+      <button id="profileThemeBtn" class="btn btn-line btn-full">СМЕНИТЬ ТЕМУ</button>
+      <button id="profileDiagBtn" class="btn btn-line btn-full">ТЕСТ УРОВНЯ ЗАНОВО</button>
+      <button id="profileLogoutBtn" class="btn btn-solid btn-full">ВЫЙТИ</button>
+    </div>
+  </div>
 </div>
 
 <!-- LESSON -->
