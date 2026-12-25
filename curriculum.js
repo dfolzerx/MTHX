@@ -1727,10 +1727,10 @@ function rInt(rng, a, b) { if (b === undefined) { b = a; a = rng; rng = Math.ran
       { re: /x² \+ 10x \+ 25/i, gen: (rng) => { const p=rInt(3,9); return packChoice(rng, `(x + ${p})²`, [`(x + ${2*p})²`, `(x − ${p})²`, `(x + ${p*p})²`], `Представьте в виде квадрата: x² + ${2*p}x + ${p*p}.`, `${p*p} = ${p}², 2·${p} = ${2*p}.`, `(x + ${p})².`); } },
 
       // --- A7-8 ---
-      { re: /x \+ y = 7 и x − y = 1/i, gen: (rng) => { const x=rInt(3,12), y=rInt(1,9); const isX=/Найдите x/i.test(q_text); return packNum(isX?x:y, `Решите систему: x + y = ${x+y} и x − y = ${x-y}. Найдите ${isX?'x':'y'}.`, "Сложите/вычтите уравнения.", `${isX?'x':'y'} = ${isX?x:y}.`); } },
-      { re: /x \+ y = 10 и x − y = 4/i, gen: (rng) => { const x=rInt(5,14), y=rInt(1,6); const isX=/Найдите x/i.test(q_text); return packNum(isX?x:y, `Решите систему: x + y = ${x+y} и x − y = ${x-y}. Найдите ${isX?'x':'y'}.`, "Сложение.", `${isX?x:y}.`); } },
+      { re: /x \+ y = 7 и x − y = 1/i, gen: (rng, q, plain) => { const x=rInt(3,12), y=rInt(1,9); const isX=/Найдите x/i.test(plain); return packNum(isX?x:y, `Решите систему: x + y = ${x+y} и x − y = ${x-y}. Найдите ${isX?'x':'y'}.`, "Сложите/вычтите уравнения.", `${isX?'x':'y'} = ${isX?x:y}.`); } },
+      { re: /x \+ y = 10 и x − y = 4/i, gen: (rng, q, plain) => { const x=rInt(5,14), y=rInt(1,6); const isX=/Найдите x/i.test(plain); return packNum(isX?x:y, `Решите систему: x + y = ${x+y} и x − y = ${x-y}. Найдите ${isX?'x':'y'}.`, "Сложение.", `${isX?x:y}.`); } },
       { re: /Сколько решений может иметь система/i, gen: (rng) => packChoice(rng, "одно, ни одного или бесконечно много", ["только одно", "ни одного", "только два"], "Сколько решений может иметь система двух линейных уравнений?", "Прямые пересекаются/параллельны/совпадают.", "1, 0 или ∞.") },
-      { re: /2x \+ y = 8, y = x \+ 2/i, gen: (rng) => { const x=rInt(1,8), d=rInt(1,5); const y=x+d; const isX=/Найдите x/i.test(q_text); return packNum(isX?x:y, `Решите систему: 2x + y = ${2*x+y}, y = x + ${d}. Найдите ${isX?'x':'y'}.`, "Подставьте y.", `${isX?x:y}.`); } },
+      { re: /2x \+ y = 8, y = x \+ 2/i, gen: (rng, q, plain) => { const x=rInt(1,8), d=rInt(1,5); const y=x+d; const isX=/Найдите x/i.test(plain); return packNum(isX?x:y, `Решите систему: 2x + y = ${2*x+y}, y = x + ${d}. Найдите ${isX?'x':'y'}.`, "Подставьте y.", `${isX?x:y}.`); } },
       { re: /x \+ 2y = 6, x = 2/i, gen: (rng) => { const x=rInt(1,8), y=rInt(1,6); return packNum(y, `Решите систему: x + 2y = ${x+2*y}, x = ${x}. Найдите y.`, `${x} + 2y = ${x+2*y}.`, `${y}.`); } },
       { re: /Какая пара чисел — решение/i, gen: (rng) => { const x=rInt(2,9), y=rInt(1,7); return packChoice(rng, `(${x}; ${y})`, [`(${y}; ${x})`, `(${x+1}; ${y})`, `(${x}; ${y+1})`], `Какая пара — решение системы x + y = ${x+y}, x − y = ${x-y}?`, "Проверьте суммы и разности.", `(${x}; ${y}).`); } },
 
@@ -1831,7 +1831,7 @@ function rInt(rng, a, b) { if (b === undefined) { b = a; a = rng; rng = Math.ran
       { re: /Метод интервалов/i, gen: (rng) => packChoice(rng, "неравенств", ["уравнений", "прогрессий", "производных"], "Метод интервалов применяют для…", "Для неравенств.", "Неравенств.") },
 
       // --- A9-3 ---
-      { re: /x \+ y = 7, x − y = 1/i, gen: (rng) => { const x=rInt(3,12), y=rInt(1,8); const isX=/Найдите x/i.test(q_text); return packNum(isX?x:y, `x + y = ${x+y}, x − y = ${x-y}. Найдите ${isX?'x':'y'}.`, "Сложение.", `${isX?x:y}.`); } },
+      { re: /x \+ y = 7, x − y = 1/i, gen: (rng) => { const x=rInt(3,12), y=rInt(1,8); const isX=/Найдите x/i.test(plain); return packNum(isX?x:y, `x + y = ${x+y}, x − y = ${x-y}. Найдите ${isX?'x':'y'}.`, "Сложение.", `${isX?x:y}.`); } },
       { re: /Число решений системы линейных/i, gen: (rng) => packChoice(rng, "1, 0 или ∞", ["1", "0", "2"], "Число решений системы линейных:", "Прямые.", "1, 0 или ∞.") },
       { re: /x \+ y = 10, x − y = 4/i, gen: (rng) => { const x=rInt(5,15), y=rInt(1,7); return packNum(x, `x + y = ${x+y}, x − y = ${x-y}. Найдите x.`, "2x.", `${x}.`); } },
       { re: /y = x², y = 4/i, gen: (rng) => { const n=rInt(2,7); return packNum(n, `y = x², y = ${n*n}. Положительный x.`, `x² = ${n*n}.`, `${n}.`); } },
