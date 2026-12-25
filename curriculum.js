@@ -1622,7 +1622,11 @@ window.MTHX_DIAGNOSTIC = [
         return s / 4294967296;
       };
     }
-function rInt(rng, a, b) { if (b === undefined) { b = a; a = rng; rng = Math.random; } return Math.floor(rng() * (b - a + 1)) + a; }
+let _activeRng = Math.random;
+function rInt(rng, a, b) {
+  if (typeof rng === "number") { b = a; a = rng; rng = _activeRng; }
+  return Math.floor(rng() * (b - a + 1)) + a;
+}
     function shuffle(rng, arr) {
       const a = arr.slice();
       for (let i = a.length - 1; i > 0; i--) {
@@ -2531,8 +2535,8 @@ function rInt(rng, a, b) { if (b === undefined) { b = a; a = rng; rng = Math.ran
       { re: /r ≈ 0,2 — связь/i, gen: (rng, _q, plain) => packChoice(rng, "слабая", ["сильная", "r=1", "r=−1"], "r ≈ 0,2 — связь…", "Слабая.", "Слабая.") },
       { re: /Корреляция показывает/i, gen: (rng, _q, plain) => packChoice(rng, "силу линейной связи", ["причинность", "среднее", "дисперсию"], "Корреляция показывает…", "Силу связи.", "Силу линейной связи.") },
       { re: /r = 0,1. r²/i, gen: (rng, _q, plain) => packNum(0.01, "r = 0,1. r² = ?", "0,01.", "0,01.") },
-      { re: /r = 0,8. r²/i, gen: (rng, _q, plain) => packChoice(rng, "0,64", [0.8, 1.6, 0.16], "r = 0,8. r² = ?", "0,64.", "0,64.") }
-    ];
+     { re: /r = 0,8. r²/i, gen: (rng) => packChoice(rng, "0,64", [0.8, 1.6, 0.16], "r = 0,8. r² = ?", "0,64.", "0,64.") }
+];
 
     const CURR = window.MTHX_CURRICULUM;
     ["algebra", "geometry", "probability"].forEach(function (subj) {
@@ -2546,10 +2550,11 @@ function rInt(rng, a, b) { if (b === undefined) { b = a; a = rng; rng = Math.ran
               for (let i = 0; i < RULES.length; i++) {
                 if (RULES[i].re.test(plain)) {
                   const gen = RULES[i].gen;
-                  q.gen = function (seed) {
-                    const rng = makeRng(seed);
-                    return gen(rng, q, plain);
-                  };
+            q.gen = function (seed) {
+  const rng = makeRng(seed);
+  _activeRng = rng;
+  return gen(rng, q, plain);
+};
                   break;
                 }
               }
