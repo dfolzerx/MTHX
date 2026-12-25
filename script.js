@@ -4,11 +4,10 @@
   const PASS_RATIO = 0.66;
   const SUBJECTS = ["algebra", "geometry", "probability", "oge", "ege"];
 
-const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
+  const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {}, oge: {}, ege: {} };
   const GLOSSARY = window.MTHX_GLOSSARY || {};
   const DIAG = window.MTHX_DIAGNOSTIC || [];
 
-  // ===== ЭКРАНИРОВАНИЕ (ИСПРАВЛЕНО: БЕЗ ДВОЙНОГО ЭСКЕЙПА) =====
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -61,7 +60,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     return out;
   }
 
-  // ===== SEEDED RNG =====
   function makeRng(seed) {
     let s = (seed >>> 0) || 1;
     return function () {
@@ -81,12 +79,12 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     return (h >>> 0) || 1;
   }
 
-  // ===== КЛОНИРОВАНИЕ С СОХРАНЕНИЕМ ФУНКЦИЙ =====
   function cloneQ(q) {
     if (!q || typeof q !== "object") return q;
     const c = {};
     Object.keys(q).forEach(function (k) { c[k] = q[k]; });
     if (Array.isArray(q.options)) c.options = q.options.slice();
+    if (Array.isArray(q.pairs)) c.pairs = q.pairs.map(function (p) { return p.slice(); });
     return c;
   }
 
@@ -99,6 +97,7 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
             const merged = cloneQ(q);
             Object.keys(generated).forEach(function (k) { merged[k] = generated[k]; });
             if (Array.isArray(generated.options)) merged.options = generated.options.slice();
+            if (Array.isArray(generated.pairs)) merged.pairs = generated.pairs.map(function (p) { return p.slice(); });
             return merged;
           }
         } catch (e) { console.warn("Variant gen failed:", e); }
@@ -119,7 +118,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     return cloneQ(q);
   }
 
-  // ===== ВСПЛЫВАЮЩЕЕ ОКНО ТЕРМИНА =====
   let termPopoverEl = null;
 
   function ensureTermPopover() {
@@ -194,7 +192,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     showTermPopover(link.dataset.term, link);
   });
 
-  // ===== ДЕЛЕНИЕ УРОКА =====
   function asPractice(q) {
     const c = cloneQ(q);
     if (!c.hint) c.hint = c.exp ? ("Подсказка: " + c.exp) : "Вспомни правило и нажми на выделенные термины.";
@@ -271,7 +268,7 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     };
   }
 
-  const CURRICULUM = { algebra: {}, geometry: {}, probability: {} };
+  const CURRICULUM = { algebra: {}, geometry: {}, probability: {}, oge: {}, ege: {} };
   SUBJECTS.forEach(function (subj) {
     [7, 8, 9, 10, 11].forEach(function (g) {
       const baseList = (BASE_CURRICULUM[subj] && BASE_CURRICULUM[subj][g]) || [];
@@ -282,7 +279,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     });
   });
 
-  // ===== СОСТОЯНИЕ =====
   let currentUid = null;
   let appInited = false;
   let state = { completed: {}, subject: "algebra", grade: 7, theme: "dark", diagnostic: null };
@@ -347,7 +343,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
   const profileChipAvatar = $("profileChipAvatar");
   const profileChipEmail = $("profileChipEmail");
 
-  // ===== ЗВУК =====
   let audioCtx = null;
   function tone(freq, dur, type) {
     try {
@@ -368,7 +363,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     } catch (e) {}
   }
 
-  // ===== ТАЙПИНГ =====
   function finishTyping(el, text) {
     if (el._typeTimer) { clearTimeout(el._typeTimer); el._typeTimer = null; }
     el.innerHTML = renderMarkup(text);
@@ -412,7 +406,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     step();
   }
 
-  // ===== ХРАНИЛИЩЕ =====
   function migrateCompleted(completed) {
     const out = {};
     if (!completed || typeof completed !== "object") return out;
@@ -461,7 +454,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     }
   }
 
-  // ===== ТЕМА =====
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", state.theme);
     if (themeToggle) {
@@ -476,7 +468,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     applyTheme();
   });
 
-  // ===== REVEAL / TYPE ON VIEW =====
   let revealObserver = null;
   function prepareTypeOnView() {
     document.querySelectorAll(".type-on-view").forEach(function (el) {
@@ -520,7 +511,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     document.querySelectorAll(".reveal:not(.visible)").forEach(function (el) { revealObserver.observe(el); });
   }
 
-  // ===== HERO ТАЙПИНГ =====
   let typingRunId = 0;
   function runHeroTyping() {
     const titleLines = Array.from(document.querySelectorAll(".hero-title .type-line"));
@@ -572,7 +562,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     setTimeout(stepTitle, 150);
   }
 
-  // ===== ПАРАЛЛАКС =====
   let parallaxStarted = false;
   function initParallax() {
     if (parallaxStarted) return;
@@ -619,7 +608,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     }
   }
 
-  // ===== ПРОФИЛЬ =====
   function updateProfileChip(user) {
     if (!profileChipAvatar || !profileChipEmail) return;
     if (!user) { profileChipAvatar.textContent = "U"; profileChipEmail.textContent = ""; return; }
@@ -680,7 +668,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
   if (profileDiagBtn) profileDiagBtn.addEventListener("click", function () { closeProfile(); openDiagnostic(); });
   if (profileLogoutBtn) profileLogoutBtn.addEventListener("click", function () { closeProfile(); if (window.MTHX_AUTH) window.MTHX_AUTH.logout(); });
 
-  // ===== ЭКРАНЫ =====
   function showAuth() { app.classList.add("hidden"); authScreen.classList.remove("hidden"); }
   function showApp() {
     authScreen.classList.add("hidden");
@@ -691,7 +678,6 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     if (!state.diagnostic) openDiagnostic();
   }
 
-  // ===== СЧЁТЧИКИ =====
   function lessonKey(subject, grade, lessonId) { return subject + "-" + grade + "-" + lessonId; }
   function lessonsOf(subject, grade) { return (CURRICULUM[subject] && CURRICULUM[subject][grade]) || []; }
   function totalLessons() {
@@ -709,13 +695,14 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     renderCourse();
   }
 
-function subjectLabel(subject) {
-  if (subject === "algebra") return "АЛГЕБРА";
-  if (subject === "geometry") return "ГЕОМЕТРИЯ";
-  if (subject === "probability") return "ТЕОРИЯ ВЕРОЯТНОСТЕЙ И СТАТИСТИКА";
-  if (subject === "oge") return "ПОДГОТОВКА К ОГЭ";
-  if (subject === "ege") return "ПОДГОТОВКА К ЕГЭ";
-}
+  function subjectLabel(subject) {
+    if (subject === "algebra") return "АЛГЕБРА";
+    if (subject === "geometry") return "ГЕОМЕТРИЯ";
+    if (subject === "probability") return "ТЕОРИЯ ВЕРОЯТНОСТЕЙ И СТАТИСТИКА";
+    if (subject === "oge") return "ПОДГОТОВКА К ОГЭ";
+    if (subject === "ege") return "ПОДГОТОВКА К ЕГЭ";
+    return "КУРС";
+  }
 
   function renderCourse() {
     const subjectName = subjectLabel(state.subject);
@@ -785,209 +772,194 @@ function subjectLabel(subject) {
     btn.addEventListener("click", function () { state.grade = Number(btn.dataset.grade); saveState(); renderCourse(); });
   });
 
-  // ===== ВОПРОСЫ =====
   function renderQuestionFlow(body, footer, q, opts) {
-  let locked = false;
-  let html = '<h2 class="q-title"></h2>';
+    let locked = false;
+    let html = '<h2 class="q-title"></h2>';
 
-  if (q.type === "choice") {
-    html += '<div class="options">';
-    q.options.forEach(function (opt, i) {
+    if (q.type === "choice") {
+      html += '<div class="options">';
+      q.options.forEach(function (opt, i) {
+        html +=
+          '<button class="option" data-i="' + i + '">' +
+            '<span class="opt-letter">' + String.fromCharCode(65 + i) + "</span>" +
+            "<span>" + renderMarkup(opt) + "</span>" +
+          "</button>";
+      });
+      html += "</div>";
+    } else if (q.type === "numeric") {
       html +=
-        '<button class="option" data-i="' + i + '">' +
-          '<span class="opt-letter">' + String.fromCharCode(65 + i) + "</span>" +
-          "<span>" + renderMarkup(opt) + "</span>" +
-        "</button>";
-    });
-    html += "</div>";
-  } else if (q.type === "numeric") {
-    html +=
-      '<div class="numeric-row">' +
-        '<input id="numericInput" class="numeric-input" type="text" inputmode="decimal" placeholder="ОТВЕТ..." autocomplete="off">' +
-        '<button id="checkBtn" class="btn btn-solid">ПРОВЕРИТЬ</button>' +
-      "</div>";
-  } else if (q.type === "fill") {
-    // Ввод пропущенного
-    html +=
-      '<div class="fill-row">' +
-        '<input id="fillInput" class="fill-input" type="text" placeholder="ВВЕДИТЕ ОТВЕТ..." autocomplete="off">' +
-        '<button id="checkFillBtn" class="btn btn-solid">ПРОВЕРИТЬ</button>' +
-      "</div>";
-  } else if (q.type === "match") {
-    // Сопоставление пар
-    html += '<div class="match-container">';
-    html += '<div class="match-col" id="matchLeft">';
-    q.pairs.forEach(function (p, i) {
-      html += '<button class="match-item" data-side="left" data-idx="' + i + '">' + renderMarkup(p[0]) + "</button>";
-    });
-    html += "</div>";
-    html += '<div class="match-col" id="matchRight">';
-    // Правые части перемешиваем
-    const rightOrder = q.pairs.map(function (p, i) { return i; });
-    for (let i = rightOrder.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [rightOrder[i], rightOrder[j]] = [rightOrder[j], rightOrder[i]];
-    }
-    rightOrder.forEach(function (idx) {
-      html += '<button class="match-item" data-side="right" data-idx="' + idx + '">' + renderMarkup(q.pairs[idx][1]) + "</button>";
-    });
-    html += "</div>";
-    html += "</div>";
-  }
-
-  html += '<div id="feedback" class="feedback hidden"></div>';
-
-  if (opts.allowHint && q.hint) {
-    html +=
-      '<div class="hint-row"><button id="hintBtn" class="btn btn-line btn-xs">ПОДСКАЗКА</button></div>' +
-      '<div id="hintBox" class="hint-box hidden"></div>';
-  }
-
-  body.innerHTML = html;
-  typeText(body.querySelector(".q-title"), q.text, 16);
-
-  function normalize(str) { return String(str).trim().toLowerCase().replace(/\s+/g, ""); }
-  function numericEqual(user, correct) {
-    const u = parseFloat(String(user).replace(",", "."));
-    const c = parseFloat(String(correct).replace(",", "."));
-    if (isNaN(u) || isNaN(c)) return false;
-    return Math.abs(u - c) < 0.01;
-  }
-
-  function finish(correct) {
-    locked = true;
-    if (correct) { tone(660, 0.08); setTimeout(function () { tone(880, 0.12); }, 80); }
-    else tone(180, 0.18, "sawtooth");
-
-    const fb = $("feedback");
-    fb.classList.remove("hidden");
-    fb.classList.add(correct ? "ok" : "bad");
-
-    const answerText = q.type === "choice" ? q.options[q.correct] : (q.type === "match" ? "см. пары" : q.correct);
-    let fbBody = "";
-    if (!correct) fbBody += "ПРАВИЛЬНЫЙ ОТВЕТ: <b>" + renderMarkup(answerText) + "</b><br>";
-    fbBody += renderMarkup(q.exp || "");
-    fb.innerHTML = '<div class="fb-title">' + (correct ? "✓ ВЕРНО" : "✕ НЕВЕРНО") + "</div>" + '<div class="fb-body">' + fbBody + "</div>";
-
-    footer.innerHTML = '<button id="flowNextBtn" class="btn btn-solid btn-lg btn-full">' + opts.nextLabel + "</button>";
-    $("flowNextBtn").addEventListener("click", function () { opts.onNext(correct); });
-  }
-
-  if (q.type === "choice") {
-    body.querySelectorAll(".option").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (locked) return;
-        body.querySelectorAll(".option").forEach(function (b) { b.disabled = true; });
-        const index = Number(btn.dataset.i);
-        const correct = index === q.correct;
-        if (correct) btn.classList.add("correct");
-        else {
-          btn.classList.add("wrong");
-          const right = body.querySelector('.option[data-i="' + q.correct + '"]');
-          if (right) right.classList.add("correct");
-        }
-        finish(correct);
+        '<div class="numeric-row">' +
+          '<input id="numericInput" class="numeric-input" type="text" inputmode="decimal" placeholder="ОТВЕТ..." autocomplete="off">' +
+          '<button id="checkBtn" class="btn btn-solid">ПРОВЕРИТЬ</button>' +
+        "</div>";
+    } else if (q.type === "fill") {
+      html +=
+        '<div class="fill-row">' +
+          '<input id="fillInput" class="fill-input" type="text" placeholder="ВВЕДИТЕ ОТВЕТ..." autocomplete="off">' +
+          '<button id="checkFillBtn" class="btn btn-solid">ПРОВЕРИТЬ</button>' +
+        "</div>";
+    } else if (q.type === "match") {
+      html += '<div class="match-container">';
+      html += '<div class="match-col" id="matchLeft">';
+      q.pairs.forEach(function (p, i) {
+        html += '<button class="match-item" data-side="left" data-idx="' + i + '">' + renderMarkup(p[0]) + "</button>";
       });
-    });
-  } else if (q.type === "numeric") {
-    const input = $("numericInput"), check = $("checkBtn");
-    if (input) input.focus();
-    function submit() {
-      if (locked) return;
-      const val = input.value.trim();
-      if (!val) { input.focus(); return; }
-      const correct = numericEqual(val, q.correct);
-      const row = body.querySelector(".numeric-row");
-      if (row) row.classList.add(correct ? "ok" : "bad");
-      input.disabled = true; check.disabled = true;
-      finish(correct);
-    }
-    if (check) check.addEventListener("click", submit);
-    if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-  } else if (q.type === "fill") {
-    const input = $("fillInput"), check = $("checkFillBtn");
-    if (input) input.focus();
-    function submitFill() {
-      if (locked) return;
-      const val = normalize(input.value);
-      const correct = normalize(q.correct);
-      if (!val) { input.focus(); return; }
-      const isCorrect = val === correct;
-      const row = body.querySelector(".fill-row");
-      if (row) row.classList.add(isCorrect ? "ok" : "bad");
-      input.disabled = true; check.disabled = true;
-      finish(isCorrect);
-    }
-    if (check) check.addEventListener("click", submitFill);
-    if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submitFill(); } });
-  } else if (q.type === "match") {
-    // Логика сопоставления пар
-    let selectedLeft = null;
-    const leftItems = body.querySelectorAll('#matchLeft .match-item');
-    const rightItems = body.querySelectorAll('#matchRight .match-item');
-    const matched = new Set();
-
-    function checkMatch() {
-      if (matched.size === q.pairs.length) {
-        finish(true);
-      } else if (selectedLeft !== null) {
-        // Если все пары выбраны, но не все верны — ошибка
+      html += "</div>";
+      html += '<div class="match-col" id="matchRight">';
+      const rightOrder = q.pairs.map(function (p, i) { return i; });
+      for (let i = rightOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = rightOrder[i]; rightOrder[i] = rightOrder[j]; rightOrder[j] = t;
       }
+      rightOrder.forEach(function (idx) {
+        html += '<button class="match-item" data-side="right" data-idx="' + idx + '">' + renderMarkup(q.pairs[idx][1]) + "</button>";
+      });
+      html += "</div>";
+      html += "</div>";
     }
 
-    leftItems.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (locked || btn.classList.contains("matched")) return;
-        if (selectedLeft !== null) selectedLeft.classList.remove("selected");
-        selectedLeft = btn;
-        btn.classList.add("selected");
-      });
-    });
+    html += '<div id="feedback" class="feedback hidden"></div>';
 
-    rightItems.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (locked || btn.classList.contains("matched") || selectedLeft === null) return;
-        const leftIdx = Number(selectedLeft.dataset.idx);
-        const rightIdx = Number(btn.dataset.idx);
-        if (leftIdx === rightIdx) {
-          // Верная пара
-          selectedLeft.classList.remove("selected");
-          selectedLeft.classList.add("matched");
-          btn.classList.add("matched");
-          matched.add(leftIdx);
-          selectedLeft = null;
-          if (matched.size === q.pairs.length) {
-            finish(true);
+    if (opts.allowHint && q.hint) {
+      html +=
+        '<div class="hint-row"><button id="hintBtn" class="btn btn-line btn-xs">ПОДСКАЗКА</button></div>' +
+        '<div id="hintBox" class="hint-box hidden"></div>';
+    }
+
+    body.innerHTML = html;
+    typeText(body.querySelector(".q-title"), q.text, 16);
+
+    function normalize(str) { return String(str).trim().toLowerCase().replace(/\s+/g, ""); }
+    function numericEqual(user, correct) {
+      const u = parseFloat(String(user).replace(",", "."));
+      const c = parseFloat(String(correct).replace(",", "."));
+      if (isNaN(u) || isNaN(c)) return false;
+      return Math.abs(u - c) < 0.01;
+    }
+
+    function finish(correct) {
+      locked = true;
+      if (correct) { tone(660, 0.08); setTimeout(function () { tone(880, 0.12); }, 80); }
+      else tone(180, 0.18, "sawtooth");
+
+      const fb = $("feedback");
+      fb.classList.remove("hidden");
+      fb.classList.add(correct ? "ok" : "bad");
+
+      const answerText = q.type === "choice" ? q.options[q.correct] : (q.type === "match" ? "см. пары" : q.correct);
+      let fbBody = "";
+      if (!correct) fbBody += "ПРАВИЛЬНЫЙ ОТВЕТ: <b>" + renderMarkup(answerText) + "</b><br>";
+      fbBody += renderMarkup(q.exp || "");
+      fb.innerHTML = '<div class="fb-title">' + (correct ? "✓ ВЕРНО" : "✕ НЕВЕРНО") + "</div>" + '<div class="fb-body">' + fbBody + "</div>";
+
+      footer.innerHTML = '<button id="flowNextBtn" class="btn btn-solid btn-lg btn-full">' + opts.nextLabel + "</button>";
+      $("flowNextBtn").addEventListener("click", function () { opts.onNext(correct); });
+    }
+
+    if (q.type === "choice") {
+      body.querySelectorAll(".option").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (locked) return;
+          body.querySelectorAll(".option").forEach(function (b) { b.disabled = true; });
+          const index = Number(btn.dataset.i);
+          const correct = index === q.correct;
+          if (correct) btn.classList.add("correct");
+          else {
+            btn.classList.add("wrong");
+            const right = body.querySelector('.option[data-i="' + q.correct + '"]');
+            if (right) right.classList.add("correct");
           }
-        } else {
-          // Неверная пара
-          selectedLeft.classList.add("wrong");
-          btn.classList.add("wrong");
-          setTimeout(function () {
-            selectedLeft.classList.remove("wrong");
-            btn.classList.remove("wrong");
-          }, 600);
-          selectedLeft.classList.remove("selected");
-          selectedLeft = null;
-          // Считаем ошибкой, но не блокируем
-          tone(180, 0.18, "sawtooth");
-        }
+          finish(correct);
+        });
       });
-    });
+    } else if (q.type === "numeric") {
+      const input = $("numericInput"), check = $("checkBtn");
+      if (input) input.focus();
+      function submit() {
+        if (locked) return;
+        const val = input.value.trim();
+        if (!val) { input.focus(); return; }
+        const correct = numericEqual(val, q.correct);
+        const row = body.querySelector(".numeric-row");
+        if (row) row.classList.add(correct ? "ok" : "bad");
+        input.disabled = true; check.disabled = true;
+        finish(correct);
+      }
+      if (check) check.addEventListener("click", submit);
+      if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+    } else if (q.type === "fill") {
+      const input = $("fillInput"), check = $("checkFillBtn");
+      if (input) input.focus();
+      function submitFill() {
+        if (locked) return;
+        const val = normalize(input.value);
+        const correct = normalize(q.correct);
+        if (!val) { input.focus(); return; }
+        const isCorrect = val === correct;
+        const row = body.querySelector(".fill-row");
+        if (row) row.classList.add(isCorrect ? "ok" : "bad");
+        input.disabled = true; check.disabled = true;
+        finish(isCorrect);
+      }
+      if (check) check.addEventListener("click", submitFill);
+      if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submitFill(); } });
+    } else if (q.type === "match") {
+      let selectedLeft = null;
+      let mistakes = 0;
+      const leftItems = body.querySelectorAll('#matchLeft .match-item');
+      const rightItems = body.querySelectorAll('#matchRight .match-item');
+      const matched = new Set();
+
+      leftItems.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (locked || btn.classList.contains("matched")) return;
+          if (selectedLeft !== null) selectedLeft.classList.remove("selected");
+          selectedLeft = btn;
+          btn.classList.add("selected");
+        });
+      });
+
+      rightItems.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (locked || btn.classList.contains("matched") || selectedLeft === null) return;
+          const leftIdx = Number(selectedLeft.dataset.idx);
+          const rightIdx = Number(btn.dataset.idx);
+          if (leftIdx === rightIdx) {
+            selectedLeft.classList.remove("selected");
+            selectedLeft.classList.add("matched");
+            btn.classList.add("matched");
+            matched.add(leftIdx);
+            selectedLeft = null;
+            if (matched.size === q.pairs.length) {
+              finish(mistakes === 0);
+            }
+          } else {
+            mistakes++;
+            selectedLeft.classList.add("wrong");
+            btn.classList.add("wrong");
+            tone(180, 0.18, "sawtooth");
+            setTimeout(function () {
+              selectedLeft.classList.remove("wrong");
+              btn.classList.remove("wrong");
+            }, 600);
+            selectedLeft.classList.remove("selected");
+            selectedLeft = null;
+          }
+        });
+      });
+    }
+
+    const hintBtn = $("hintBtn");
+    if (hintBtn) {
+      hintBtn.addEventListener("click", function () {
+        const box = $("hintBox");
+        box.classList.remove("hidden");
+        box.innerHTML = renderMarkup(q.hint);
+        hintBtn.disabled = true;
+      });
+    }
   }
 
-  const hintBtn = $("hintBtn");
-  if (hintBtn) {
-    hintBtn.addEventListener("click", function () {
-      const box = $("hintBox");
-      box.classList.remove("hidden");
-      box.innerHTML = renderMarkup(q.hint);
-      hintBtn.disabled = true;
-    });
-  }
-}
-
-  // ===== УРОК =====
   function buildSteps(lesson, testAttempt) {
     const steps = [];
     lesson.theory.forEach(function (t, i) { steps.push({ kind: "theory", data: t, n: i + 1, total: lesson.theory.length }); });
@@ -1183,7 +1155,6 @@ function subjectLabel(subject) {
     }
   }
 
-  // ===== ТЕСТ УРОВНЯ =====
   function recommendedGrade(score) {
     if (score <= 2) return 7;
     if (score <= 4) return 8;
@@ -1247,7 +1218,6 @@ function subjectLabel(subject) {
 
   retakeDiagBtn.addEventListener("click", function () { openDiagnostic(); });
 
-  // ===== АВТОРИЗАЦИЯ =====
   window.MTHX_ON_AUTH = function (isLoggedIn, user, remote) {
     if (!isLoggedIn) { currentUid = null; updateProfileChip(null); showAuth(); return; }
     currentUid = user.uid;
@@ -1281,7 +1251,6 @@ function subjectLabel(subject) {
     window.MTHX_ON_AUTH(call[0], call[1], call[2]);
   }
 
-  // ===== СТАРТ =====
   loadState();
   applyTheme();
   showAuth();

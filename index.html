@@ -19,7 +19,7 @@
     <div class="auth-kicker">// ВХОД</div>
     <h1 class="auth-title">MTHX</h1>
     <p class="auth-subtitle">Ваш помощник в математике</p>
-    <p class="auth-text">Алгебра, геометрия, теория вероятностей и статистика. Каждый урок: теория → практика с подсказками → мини-контрольная.</p>
+    <p class="auth-text">Алгебра, геометрия, теория вероятностей и статистика, подготовка к ОГЭ и ЕГЭ. Каждый урок: теория → практика с подсказками → мини-контрольная.</p>
 
     <form id="magicForm" autocomplete="off">
       <label for="emailInput">ЭЛЕКТРОННАЯ ПОЧТА</label>
@@ -56,7 +56,7 @@
   <main>
     <section class="hero container">
       <div class="hero-left">
-        <div class="hero-kicker reveal">// ОНЛАЙН-КУРС · 7–11 КЛАСС</div>
+        <div class="hero-kicker reveal">// ОНЛАЙН-КУРС · 7–11 КЛАСС + ОГЭ / ЕГЭ</div>
         <h1 class="hero-title" aria-label="УЧИСЬ РЕШАТЬ ЗАДАЧИ">
           <span class="type-line" data-text="УЧИСЬ" aria-hidden="true"></span>
           <span class="type-line" data-text="РЕШАТЬ" aria-hidden="true"></span>
@@ -135,6 +135,8 @@
               <button class="tab active" data-subject="algebra">АЛГЕБРА</button>
               <button class="tab" data-subject="geometry">ГЕОМЕТРИЯ</button>
               <button class="tab" data-subject="probability">ВЕРОЯТНОСТЬ</button>
+              <button class="tab" data-subject="oge">ОГЭ</button>
+              <button class="tab" data-subject="ege">ЕГЭ</button>
             </div>
             <div class="tab-group" id="gradeTabs">
               <button class="tab tab-sm active" data-grade="7">7</button>
@@ -154,7 +156,7 @@
       <div class="stats-grid">
         <div class="stat reveal"><div class="stat-num" id="statDone">0</div><div class="stat-cap">УРОКОВ ПРОЙДЕНО</div></div>
         <div class="stat reveal"><div class="stat-num" id="statTotal">0</div><div class="stat-cap">УРОКОВ В ПРОГРАММЕ</div></div>
-        <div class="stat reveal"><div class="stat-num">3</div><div class="stat-cap">ПРЕДМЕТА</div></div>
+        <div class="stat reveal"><div class="stat-num">5</div><div class="stat-cap">РАЗДЕЛОВ</div></div>
         <div class="stat reveal"><div class="stat-num">5</div><div class="stat-cap">КЛАССОВ</div></div>
       </div>
     </section>
@@ -251,21 +253,8 @@
 </div>
 
 <script src="curriculum.js"></script>
+<script src="extra_curriculum.js"></script>
 <script type="module" src="script.js"></script>
 <script type="module" src="auth.js"></script>
 </body>
 </html>
-<!-- вкладки предметов -->
-<div class="tab-group" id="subjectTabs">
-  <button class="tab active" data-subject="algebra">АЛГЕБРА</button>
-  <button class="tab" data-subject="geometry">ГЕОМЕТРИЯ</button>
-  <button class="tab" data-subject="probability">ВЕРОЯТНОСТЬ</button>
-  <button class="tab" data-subject="oge">ОГЭ</button>
-  <button class="tab" data-subject="ege">ЕГЭ</button>
-</div>
-
-<!-- подключение скриптов -->
-<script src="curriculum.js"></script>
-<script src="extra_curriculum.js"></script>
-<script type="module" src="script.js"></script>
-<script type="module" src="auth.js"></script>
