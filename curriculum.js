@@ -1622,7 +1622,7 @@
         return s / 4294967296;
       };
     }
-    function rInt(rng, a, b) { return Math.floor(rng() * (b - a + 1)) + a; }
+function rInt(rng, a, b) { if (b === undefined) { b = a; a = rng; rng = Math.random; } return Math.floor(rng() * (b - a + 1)) + a; }
     function shuffle(rng, arr) {
       const a = arr.slice();
       for (let i = a.length - 1; i > 0; i--) {

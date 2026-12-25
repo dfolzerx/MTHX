@@ -4,7 +4,7 @@
   const PASS_RATIO = 0.66;
   const SUBJECTS = ["algebra", "geometry", "probability"];
 
-  const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
+const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
   const GLOSSARY = window.MTHX_GLOSSARY || {};
   const DIAG = window.MTHX_DIAGNOSTIC || [];
 
