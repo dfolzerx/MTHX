@@ -186,3 +186,61 @@
   border-top:1px dashed var(--line-2);
   padding-top:8px;
 }
+/* ===== Новые типы заданий ===== */
+.fill-row {
+  display: flex;
+  gap: 10px;
+}
+.fill-input {
+  flex: 1;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  color: var(--fg);
+  padding: 16px;
+  font-family: var(--mono);
+  font-size: 16px;
+  outline: none;
+}
+.fill-input:focus { border-color: var(--fg); }
+.fill-row.ok .fill-input { border-color: var(--ok); }
+.fill-row.bad .fill-input { border-color: var(--bad); }
+
+.match-container {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.match-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 200px;
+}
+.match-item {
+  background: transparent;
+  border: 1px solid var(--line-2);
+  color: var(--fg);
+  padding: 14px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s, background .15s;
+}
+.match-item:hover:not(:disabled) { border-color: var(--fg); }
+.match-item.selected { border-color: var(--fg); background: var(--bg-1); }
+.match-item.matched {
+  border-color: var(--ok);
+  color: var(--ok);
+  cursor: default;
+}
+.match-item.wrong {
+  border-color: var(--bad);
+  color: var(--bad);
+  animation: shake 0.3s;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}

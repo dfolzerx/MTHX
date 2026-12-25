@@ -2,7 +2,7 @@
   "use strict";
 
   const PASS_RATIO = 0.66;
-  const SUBJECTS = ["algebra", "geometry", "probability"];
+  const SUBJECTS = ["algebra", "geometry", "probability", "oge", "ege"];
 
 const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, probability: {} };
   const GLOSSARY = window.MTHX_GLOSSARY || {};
@@ -709,11 +709,13 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
     renderCourse();
   }
 
-  function subjectLabel(subject) {
-    if (subject === "algebra") return "АЛГЕБРА";
-    if (subject === "geometry") return "ГЕОМЕТРИЯ";
-    return "ТЕОРИЯ ВЕРОЯТНОСТЕЙ И СТАТИСТИКА";
-  }
+function subjectLabel(subject) {
+  if (subject === "algebra") return "АЛГЕБРА";
+  if (subject === "geometry") return "ГЕОМЕТРИЯ";
+  if (subject === "probability") return "ТЕОРИЯ ВЕРОЯТНОСТЕЙ И СТАТИСТИКА";
+  if (subject === "oge") return "ПОДГОТОВКА К ОГЭ";
+  if (subject === "ege") return "ПОДГОТОВКА К ЕГЭ";
+}
 
   function renderCourse() {
     const subjectName = subjectLabel(state.subject);
@@ -785,107 +787,205 @@ const BASE_CURRICULUM = window.MTHX_CURRICULUM || { algebra: {}, geometry: {}, p
 
   // ===== ВОПРОСЫ =====
   function renderQuestionFlow(body, footer, q, opts) {
-    let locked = false;
-    let html = '<h2 class="q-title"></h2>';
+  let locked = false;
+  let html = '<h2 class="q-title"></h2>';
 
-    if (q.type === "choice") {
-      html += '<div class="options">';
-      q.options.forEach(function (opt, i) {
-        html +=
-          '<button class="option" data-i="' + i + '">' +
-            '<span class="opt-letter">' + String.fromCharCode(65 + i) + "</span>" +
-            "<span>" + renderMarkup(opt) + "</span>" +
-          "</button>";
-      });
-      html += "</div>";
-    } else {
+  if (q.type === "choice") {
+    html += '<div class="options">';
+    q.options.forEach(function (opt, i) {
       html +=
-        '<div class="numeric-row">' +
-          '<input id="numericInput" class="numeric-input" type="text" inputmode="decimal" placeholder="ОТВЕТ..." autocomplete="off">' +
-          '<button id="checkBtn" class="btn btn-solid">ПРОВЕРИТЬ</button>' +
-        "</div>";
+        '<button class="option" data-i="' + i + '">' +
+          '<span class="opt-letter">' + String.fromCharCode(65 + i) + "</span>" +
+          "<span>" + renderMarkup(opt) + "</span>" +
+        "</button>";
+    });
+    html += "</div>";
+  } else if (q.type === "numeric") {
+    html +=
+      '<div class="numeric-row">' +
+        '<input id="numericInput" class="numeric-input" type="text" inputmode="decimal" placeholder="ОТВЕТ..." autocomplete="off">' +
+        '<button id="checkBtn" class="btn btn-solid">ПРОВЕРИТЬ</button>' +
+      "</div>";
+  } else if (q.type === "fill") {
+    // Ввод пропущенного
+    html +=
+      '<div class="fill-row">' +
+        '<input id="fillInput" class="fill-input" type="text" placeholder="ВВЕДИТЕ ОТВЕТ..." autocomplete="off">' +
+        '<button id="checkFillBtn" class="btn btn-solid">ПРОВЕРИТЬ</button>' +
+      "</div>";
+  } else if (q.type === "match") {
+    // Сопоставление пар
+    html += '<div class="match-container">';
+    html += '<div class="match-col" id="matchLeft">';
+    q.pairs.forEach(function (p, i) {
+      html += '<button class="match-item" data-side="left" data-idx="' + i + '">' + renderMarkup(p[0]) + "</button>";
+    });
+    html += "</div>";
+    html += '<div class="match-col" id="matchRight">';
+    // Правые части перемешиваем
+    const rightOrder = q.pairs.map(function (p, i) { return i; });
+    for (let i = rightOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rightOrder[i], rightOrder[j]] = [rightOrder[j], rightOrder[i]];
     }
-
-    html += '<div id="feedback" class="feedback hidden"></div>';
-
-    if (opts.allowHint && q.hint) {
-      html +=
-        '<div class="hint-row"><button id="hintBtn" class="btn btn-line btn-xs">ПОДСКАЗКА</button></div>' +
-        '<div id="hintBox" class="hint-box hidden"></div>';
-    }
-
-    body.innerHTML = html;
-    typeText(body.querySelector(".q-title"), q.text, 16);
-
-    function normalize(str) { return String(str).trim().replace(",", ".").replace(/\s+/g, ""); }
-    function numericEqual(user, correct) {
-      const u = parseFloat(normalize(user)), c = parseFloat(normalize(correct));
-      if (isNaN(u) || isNaN(c)) return false;
-      return Math.abs(u - c) < 0.01;
-    }
-
-    function finish(correct) {
-      locked = true;
-      if (correct) { tone(660, 0.08); setTimeout(function () { tone(880, 0.12); }, 80); }
-      else tone(180, 0.18, "sawtooth");
-
-      const fb = $("feedback");
-      fb.classList.remove("hidden");
-      fb.classList.add(correct ? "ok" : "bad");
-
-      const answerText = q.type === "choice" ? q.options[q.correct] : q.correct;
-      let fbBody = "";
-      if (!correct) fbBody += "ПРАВИЛЬНЫЙ ОТВЕТ: <b>" + renderMarkup(answerText) + "</b><br>";
-      fbBody += renderMarkup(q.exp || "");
-      fb.innerHTML = '<div class="fb-title">' + (correct ? "✓ ВЕРНО" : "✕ НЕВЕРНО") + "</div>" + '<div class="fb-body">' + fbBody + "</div>";
-
-      footer.innerHTML = '<button id="flowNextBtn" class="btn btn-solid btn-lg btn-full">' + opts.nextLabel + "</button>";
-      $("flowNextBtn").addEventListener("click", function () { opts.onNext(correct); });
-    }
-
-    if (q.type === "choice") {
-      body.querySelectorAll(".option").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          if (locked) return;
-          body.querySelectorAll(".option").forEach(function (b) { b.disabled = true; });
-          const index = Number(btn.dataset.i);
-          const correct = index === q.correct;
-          if (correct) btn.classList.add("correct");
-          else {
-            btn.classList.add("wrong");
-            const right = body.querySelector('.option[data-i="' + q.correct + '"]');
-            if (right) right.classList.add("correct");
-          }
-          finish(correct);
-        });
-      });
-    } else {
-      const input = $("numericInput"), check = $("checkBtn");
-      if (input) input.focus();
-      function submit() {
-        if (locked) return;
-        const val = input.value.trim();
-        if (!val) { input.focus(); return; }
-        const correct = numericEqual(val, q.correct);
-        const row = body.querySelector(".numeric-row");
-        if (row) row.classList.add(correct ? "ok" : "bad");
-        input.disabled = true; check.disabled = true;
-        finish(correct);
-      }
-      if (check) check.addEventListener("click", submit);
-      if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-    }
-
-    const hintBtn = $("hintBtn");
-    if (hintBtn) {
-      hintBtn.addEventListener("click", function () {
-        const box = $("hintBox");
-        box.classList.remove("hidden");
-        box.innerHTML = renderMarkup(q.hint);
-        hintBtn.disabled = true;
-      });
-    }
+    rightOrder.forEach(function (idx) {
+      html += '<button class="match-item" data-side="right" data-idx="' + idx + '">' + renderMarkup(q.pairs[idx][1]) + "</button>";
+    });
+    html += "</div>";
+    html += "</div>";
   }
+
+  html += '<div id="feedback" class="feedback hidden"></div>';
+
+  if (opts.allowHint && q.hint) {
+    html +=
+      '<div class="hint-row"><button id="hintBtn" class="btn btn-line btn-xs">ПОДСКАЗКА</button></div>' +
+      '<div id="hintBox" class="hint-box hidden"></div>';
+  }
+
+  body.innerHTML = html;
+  typeText(body.querySelector(".q-title"), q.text, 16);
+
+  function normalize(str) { return String(str).trim().toLowerCase().replace(/\s+/g, ""); }
+  function numericEqual(user, correct) {
+    const u = parseFloat(String(user).replace(",", "."));
+    const c = parseFloat(String(correct).replace(",", "."));
+    if (isNaN(u) || isNaN(c)) return false;
+    return Math.abs(u - c) < 0.01;
+  }
+
+  function finish(correct) {
+    locked = true;
+    if (correct) { tone(660, 0.08); setTimeout(function () { tone(880, 0.12); }, 80); }
+    else tone(180, 0.18, "sawtooth");
+
+    const fb = $("feedback");
+    fb.classList.remove("hidden");
+    fb.classList.add(correct ? "ok" : "bad");
+
+    const answerText = q.type === "choice" ? q.options[q.correct] : (q.type === "match" ? "см. пары" : q.correct);
+    let fbBody = "";
+    if (!correct) fbBody += "ПРАВИЛЬНЫЙ ОТВЕТ: <b>" + renderMarkup(answerText) + "</b><br>";
+    fbBody += renderMarkup(q.exp || "");
+    fb.innerHTML = '<div class="fb-title">' + (correct ? "✓ ВЕРНО" : "✕ НЕВЕРНО") + "</div>" + '<div class="fb-body">' + fbBody + "</div>";
+
+    footer.innerHTML = '<button id="flowNextBtn" class="btn btn-solid btn-lg btn-full">' + opts.nextLabel + "</button>";
+    $("flowNextBtn").addEventListener("click", function () { opts.onNext(correct); });
+  }
+
+  if (q.type === "choice") {
+    body.querySelectorAll(".option").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (locked) return;
+        body.querySelectorAll(".option").forEach(function (b) { b.disabled = true; });
+        const index = Number(btn.dataset.i);
+        const correct = index === q.correct;
+        if (correct) btn.classList.add("correct");
+        else {
+          btn.classList.add("wrong");
+          const right = body.querySelector('.option[data-i="' + q.correct + '"]');
+          if (right) right.classList.add("correct");
+        }
+        finish(correct);
+      });
+    });
+  } else if (q.type === "numeric") {
+    const input = $("numericInput"), check = $("checkBtn");
+    if (input) input.focus();
+    function submit() {
+      if (locked) return;
+      const val = input.value.trim();
+      if (!val) { input.focus(); return; }
+      const correct = numericEqual(val, q.correct);
+      const row = body.querySelector(".numeric-row");
+      if (row) row.classList.add(correct ? "ok" : "bad");
+      input.disabled = true; check.disabled = true;
+      finish(correct);
+    }
+    if (check) check.addEventListener("click", submit);
+    if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+  } else if (q.type === "fill") {
+    const input = $("fillInput"), check = $("checkFillBtn");
+    if (input) input.focus();
+    function submitFill() {
+      if (locked) return;
+      const val = normalize(input.value);
+      const correct = normalize(q.correct);
+      if (!val) { input.focus(); return; }
+      const isCorrect = val === correct;
+      const row = body.querySelector(".fill-row");
+      if (row) row.classList.add(isCorrect ? "ok" : "bad");
+      input.disabled = true; check.disabled = true;
+      finish(isCorrect);
+    }
+    if (check) check.addEventListener("click", submitFill);
+    if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submitFill(); } });
+  } else if (q.type === "match") {
+    // Логика сопоставления пар
+    let selectedLeft = null;
+    const leftItems = body.querySelectorAll('#matchLeft .match-item');
+    const rightItems = body.querySelectorAll('#matchRight .match-item');
+    const matched = new Set();
+
+    function checkMatch() {
+      if (matched.size === q.pairs.length) {
+        finish(true);
+      } else if (selectedLeft !== null) {
+        // Если все пары выбраны, но не все верны — ошибка
+      }
+    }
+
+    leftItems.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (locked || btn.classList.contains("matched")) return;
+        if (selectedLeft !== null) selectedLeft.classList.remove("selected");
+        selectedLeft = btn;
+        btn.classList.add("selected");
+      });
+    });
+
+    rightItems.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (locked || btn.classList.contains("matched") || selectedLeft === null) return;
+        const leftIdx = Number(selectedLeft.dataset.idx);
+        const rightIdx = Number(btn.dataset.idx);
+        if (leftIdx === rightIdx) {
+          // Верная пара
+          selectedLeft.classList.remove("selected");
+          selectedLeft.classList.add("matched");
+          btn.classList.add("matched");
+          matched.add(leftIdx);
+          selectedLeft = null;
+          if (matched.size === q.pairs.length) {
+            finish(true);
+          }
+        } else {
+          // Неверная пара
+          selectedLeft.classList.add("wrong");
+          btn.classList.add("wrong");
+          setTimeout(function () {
+            selectedLeft.classList.remove("wrong");
+            btn.classList.remove("wrong");
+          }, 600);
+          selectedLeft.classList.remove("selected");
+          selectedLeft = null;
+          // Считаем ошибкой, но не блокируем
+          tone(180, 0.18, "sawtooth");
+        }
+      });
+    });
+  }
+
+  const hintBtn = $("hintBtn");
+  if (hintBtn) {
+    hintBtn.addEventListener("click", function () {
+      const box = $("hintBox");
+      box.classList.remove("hidden");
+      box.innerHTML = renderMarkup(q.hint);
+      hintBtn.disabled = true;
+    });
+  }
+}
 
   // ===== УРОК =====
   function buildSteps(lesson, testAttempt) {
