@@ -553,3 +553,132 @@ html, body {
     scroll-snap-align: center;
   }
 }
+/* ===== ЖЁСТКИЙ ФИКС МОБИЛЬНОГО ОВЕРФЛОУ ===== */
+html, body {
+  width: 100% !important;
+  max-width: 100vw !important;
+  overflow-x: clip !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+@supports not (overflow: clip) {
+  html, body { overflow-x: hidden !important; }
+}
+
+#app, #authScreen, main, .container {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow-x: clip;
+}
+
+.course, .course-layout, .course-content, .course-head, .tabs, .tab-group, .map, .lesson-row, .lesson-info {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 900px) {
+  .course-layout {
+    display: block !important;
+  }
+  .steps-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .step-cell {
+    border-left: none !important;
+    border-top: 1px dashed var(--line-2);
+  }
+  .step-cell:first-child { border-top: none; }
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .hero {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .course-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .course-progress {
+    width: 100% !important;
+  }
+
+  /* Вкладки: две строки, каждая — своя карусель */
+  .tabs {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .tab-group {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100% !important;
+    max-width: 100% !important;
+    scroll-snap-type: x mandatory;
+  }
+  .tab-group::-webkit-scrollbar { display: none !important; }
+  .tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    scroll-snap-align: center;
+  }
+
+  /* Карточки уроков: 3 колонки, средняя сжимается */
+  .lesson-row {
+    display: grid !important;
+    grid-template-columns: 48px minmax(0, 1fr) 36px !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    width: 100% !important;
+  }
+  .lesson-node {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 17px !important;
+  }
+  .lesson-side {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+  }
+  .lesson-info {
+    min-width: 0 !important;
+    overflow: hidden;
+  }
+  .lesson-name {
+    font-size: 15px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+  .lesson-tagline {
+    word-break: break-word !important;
+  }
+  .lesson-pills {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .lesson-pills span {
+    white-space: normal !important;
+  }
+  .parts-progress {
+    max-width: 100%;
+  }
+}
