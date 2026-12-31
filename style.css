@@ -468,8 +468,10 @@ html[data-theme="light-blue"] .footer-logo-light { display: block; }
 }
 
 /* ===== Мобильная карусель вкладок (перекрывает старое) ===== */
-html, body { overflow-x: hidden; }
-.course-content, .tabs, .tab-group { min-width: 0; }
+html, body { overflow-x: clip; }
+@supports not (overflow: clip) {
+  body { overflow-x: hidden; }
+}
 
 @media (max-width: 600px) {
   .tabs {
